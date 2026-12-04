@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_account_journal_form" model="ir.ui.view">
+        <field name="name">account.journal.form.l10n_pt_account_faturacerto</field>
+        <field name="model">account.journal</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_invoice_provider.view_account_journal_form"
+        />
+        <field name="arch" type="xml">
+            <field name="l10n_pt_doc_provider_id" position="after">
+                <field name="l10n_pt_faturacerto_selected" invisible="1" />
+                <field
+                    name="l10n_pt_faturacerto_serie_ft"
+                    invisible="not l10n_pt_faturacerto_selected"
+                />
+                <field
+                    name="l10n_pt_faturacerto_serie_nc"
+                    invisible="not l10n_pt_faturacerto_selected"
+                />
+                <field
+                    name="l10n_pt_faturacerto_issue_receipts"
+                    invisible="not l10n_pt_faturacerto_selected"
+                />
+                <field
+                    name="l10n_pt_faturacerto_receipt_method"
+                    invisible="not l10n_pt_faturacerto_selected or not l10n_pt_faturacerto_issue_receipts"
+                />
+                <field
+                    name="l10n_pt_faturacerto_serie_rg"
+                    invisible="not l10n_pt_faturacerto_selected or not l10n_pt_faturacerto_issue_receipts"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>

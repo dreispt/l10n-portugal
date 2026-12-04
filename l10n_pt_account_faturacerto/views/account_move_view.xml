@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_move_form" model="ir.ui.view">
+        <field name="name">account.move.form.l10n_pt_account_faturacerto</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_pt_invoice_provider.view_move_form" />
+        <field name="arch" type="xml">
+            <field name="l10n_pt_doc_type" position="after">
+                <field name="l10n_pt_faturacerto_credit" invisible="1" />
+                <field name="l10n_pt_faturacerto_selected" invisible="1" />
+                <field
+                    name="l10n_pt_faturacerto_credit_reason"
+                    invisible="not l10n_pt_faturacerto_credit"
+                    readonly="state != 'draft'"
+                />
+                <field
+                    name="l10n_pt_faturacerto_serie"
+                    invisible="not l10n_pt_faturacerto_selected or move_type not in ('out_invoice', 'out_refund')"
+                    readonly="state != 'draft'"
+                />
+            </field>
+        </field>
+    </record>
+    <record id="view_move_form_lines" model="ir.ui.view">
+        <field name="name">account.move.form.lines.l10n_pt_account_faturacerto</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form" />
+        <field name="arch" type="xml">
+            <xpath
+                expr="//field[@name='invoice_line_ids']/list/field[@name='quantity']"
+                position="after"
+            >
+                <field
+                    name="l10n_pt_faturacerto_linha_id"
+                    column_invisible="not parent.l10n_pt_doc_id"
+                    optional="hide"
+                    readonly="1"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

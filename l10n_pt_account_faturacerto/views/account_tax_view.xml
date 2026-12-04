@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_tax_form" model="ir.ui.view">
+        <field name="name">account.tax.form.l10n_pt_account_faturacerto</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="account.view_tax_form" />
+        <field name="arch" type="xml">
+            <field name="country_code" position="after">
+                <group
+                    string="FaturaCerto"
+                    name="faturacerto_group"
+                    invisible="country_code != 'PT' or type_tax_use != 'sale' or amount_type != 'percent' or amount != 0"
+                >
+                    <field name="l10n_pt_faturacerto_exemption_code" />
+                </group>
+            </field>
+        </field>
+    </record>
+</odoo>
