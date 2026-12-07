@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_pt_invoice_receipt_user,l10n_pt.invoice.receipt user,l10n_pt.invoice.receipt,base.group_user,r,
+access_l10n_pt_invoice_receipt_system,l10n_pt.invoice.receipt system,l10n_pt.invoice.receipt,base.group_system,crud,
+access_l10n_pt_invoice_receipt_company,l10n_pt.invoice.receipt company,l10n_pt.invoice.receipt,,crud,"[('company_id', 'in', company_ids)]"

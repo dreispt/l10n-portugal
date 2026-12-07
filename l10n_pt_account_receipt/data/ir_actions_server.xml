@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="action_issue_payment_receipts" model="ir.actions.server">
+        <field name="name">Issue Payment Receipts</field>
+        <field name="model_id" ref="account.model_account_move" />
+        <field name="binding_model_id" ref="account.model_account_move" />
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_l10n_pt_issue_receipts()</field>
+    </record>
+</odoo>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_l10n_pt_invoice_receipt_list" model="ir.ui.view">
+        <field name="name">l10n_pt.invoice.receipt.list</field>
+        <field name="model">l10n_pt.invoice.receipt</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="invoice_id" />
+                <field name="state" />
+                <field name="payment_date" />
+                <field name="amount_total" />
+                <field name="company_id" groups="base.group_multi_company" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_l10n_pt_invoice_receipt_form" model="ir.ui.view">
+        <field name="name">l10n_pt.invoice.receipt.form</field>
+        <field name="model">l10n_pt.invoice.receipt</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Receipt" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="invoice_id" />
+                            <field name="state" />
+                            <field name="payment_date" />
+                            <field name="payment_method" />
+                        </group>
+                        <group>
+                            <field name="amount_total" />
+                            <field name="amount_withholding" />
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="currency_id" />
+                            <field name="referencia_externa" />
+                            <field name="pdf_attachment_id" />
+                            <field
+                                name="company_id"
+                                groups="base.group_multi_company"
+                            />
+                        </group>
+                    </group>
+                    <group string="Settled By">
+                        <field name="partial_reconcile_ids" nolabel="1">
+                            <list>
+                                <field name="debit_move_id" />
+                                <field name="credit_move_id" />
+                                <field name="amount" />
+                            </list>
+                        </field>
+                    </group>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="action_l10n_pt_invoice_receipts" model="ir.actions.act_window">
+        <field name="name">Payment Receipts</field>
+        <field name="res_model">l10n_pt.invoice.receipt</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_l10n_pt_invoice_receipts"
+        name="Payment Receipts"
+        parent="account.menu_finance"
+        action="action_l10n_pt_invoice_receipts"
+        sequence="30"
+    />
+</odoo>
