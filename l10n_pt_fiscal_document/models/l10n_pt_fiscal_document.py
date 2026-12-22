@@ -287,7 +287,9 @@ class L10nPtFiscalDocument(models.Model):
             raise exceptions.UserError(
                 self.env._("No legal document provider is installed.")
             )
-        provider = self.env["l10n_pt.fiscal.provider"]._get_provider(self.provider)
+        provider = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            self.provider, company=self.company_id
+        )
         if not provider:
             raise exceptions.UserError(
                 self.env._(
