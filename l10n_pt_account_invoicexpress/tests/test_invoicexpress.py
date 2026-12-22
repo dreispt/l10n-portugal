@@ -11,6 +11,7 @@ from odoo.tests import Form, common
 from odoo.tools import mute_logger
 from odoo.tools.pdf import PdfFileReader, PdfFileWriter
 
+from . import invoicexpress_mock
 from .invoicexpress_mock import mock_request_side_effect, mock_response
 
 
@@ -18,6 +19,12 @@ from .invoicexpress_mock import mock_request_side_effect, mock_response
 class TestInvoiceXpress(common.TransactionCase):
     def setUp(self):
         super().setUp()
+        # The mock emulates a service account: lifecycle state is
+        # per-test, or one test's finalized documents leak into the
+        # next test's issuances and searches.
+        invoicexpress_mock._DOCUMENTS.clear()
+        invoicexpress_mock._FINALIZED_DOCS.clear()
+        invoicexpress_mock._RECEIPT_KEYS.clear()
 
         self.company = self.env.company
         pt_country = self.env.ref("base.pt")
@@ -868,7 +875,9 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertLess(payload["amount"], invoice.amount_total)
 
     @patch("requests.request")
-    def test_payment_after_credit_note_receipts_only_the_paid_amount(self, mock_request):
+    def test_payment_after_credit_note_receipts_only_the_paid_amount(
+        self, mock_request
+    ):
         """An advance credited by a credit note leaves only the open
         balance to pay: the receipt covers the payment alone, not the
         part the credit note already settled."""
@@ -1004,6 +1013,147 @@ class TestInvoiceXpress(common.TransactionCase):
 
         self.assertEqual(payment.l10n_pt_doc_id, original_doc_id)
         self.assertEqual(len(self._receipt_calls(mock_request)), 1)
+
+    @patch("requests.request")
+    def test_retried_invoice_issuance_recovers_finalized_document(self, mock_request):
+        """An invoice issuance lost after the provider finalized the
+        document — a rollback or crash — is recovered by retrying: the
+        creation replays the same remote document through the proprietary
+        uid, and since it already stands finalized the issuance adopts it
+        instead of dying on the provider's finalization rejection."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        invoice.invalidate_recordset()
+        original_doc_id = invoice.l10n_pt_doc_id
+        original_doc_number = invoice.l10n_pt_doc_number
+        self.assertTrue(original_doc_id)
+
+        # The rollback scenario: the remote document stands finalized
+        # but every local trace of the issuance is gone.
+        invoice.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
+        self.env["l10n_pt.fiscal.document"].sudo().search(
+            [("related_ref", "=", f"account.move,{invoice.id}")]
+        ).unlink()
+        mock_request.reset_mock()
+
+        invoice.l10n_pt_create_document()
+        invoice.invalidate_recordset()
+
+        self.assertEqual(invoice.l10n_pt_doc_id, original_doc_id)
+        self.assertEqual(invoice.l10n_pt_doc_number, original_doc_number)
+
+    def _recover_wizard(self, record, reference):
+        """Run the recovery wizard on ``record`` as the user would."""
+        wizard = (
+            self.env["l10n.pt.invoicexpress.recover"]
+            .with_context(active_model=record._name, active_id=record.id)
+            .create({"document_reference": reference})
+        )
+        return wizard.action_recover()
+
+    @patch("requests.request")
+    def test_recover_invoice_adopts_remote_document(self, mock_request):
+        """An invoice whose remote document lost its local registration —
+        a rollback, or issuance straight in the provider backoffice — is
+        re-synchronized by the recovery wizard: the user provides the
+        document number and Odoo adopts the remote document as its own."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        invoice.invalidate_recordset()
+        original_doc_id = invoice.l10n_pt_doc_id
+        original_doc_number = invoice.l10n_pt_doc_number
+
+        # Every local trace of the issuance is gone.
+        invoice.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
+        self.env["l10n_pt.fiscal.document"].sudo().search(
+            [("related_ref", "=", f"account.move,{invoice.id}")]
+        ).unlink()
+
+        self._recover_wizard(invoice, original_doc_number)
+        invoice.invalidate_recordset()
+
+        self.assertEqual(invoice.l10n_pt_doc_id, original_doc_id)
+        self.assertEqual(invoice.l10n_pt_doc_number, original_doc_number)
+        self.assertTrue(
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search([("related_ref", "=", f"account.move,{invoice.id}")])
+        )
+
+    @patch("requests.request")
+    def test_recover_invoice_refuses_total_mismatch(self, mock_request):
+        """The recovery wizard refuses a remote document whose total does
+        not match the Odoo invoice: adopting it would certify a divergence
+        instead of repairing one."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        other_invoice = self._make_ft_invoice(tax)
+        other_invoice.invoice_line_ids.price_unit = invoice.amount_total + 100
+        other_invoice.action_post()
+        other_number = other_invoice.l10n_pt_doc_number
+        other_invoice.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
+        invoice.action_post()
+
+        invoice.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
+
+        with self.assertRaises(UserError):
+            self._recover_wizard(invoice, other_number)
+
+    @patch("requests.request")
+    def test_recover_with_unknown_reference_fails(self, mock_request):
+        """A mistyped or nonexistent reference fails the recovery with a
+        clear error: nothing is adopted, so a typo can never glue the
+        wrong provider document onto an Odoo record."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        invoice.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
+
+        with self.assertRaises(UserError):
+            self._recover_wizard(invoice, "FT OSI-A/99999")
+        with self.assertRaises(UserError):
+            self._recover_wizard(invoice, "99999999")
+        with self.assertRaises(UserError):
+            self._recover_wizard(
+                invoice, "https://account.web.invoicexpress.com/invoices/99999999"
+            )
+        invoice.invalidate_recordset()
+
+        self.assertFalse(invoice.l10n_pt_doc_id)
+        self.assertFalse(invoice.l10n_pt_doc_number)
+
+    @patch("requests.request")
+    def test_recover_receipt_adopts_remote_receipt(self, mock_request):
+        """A payment whose receipt was minted remotely but never registered
+        locally — the settled-invoice error blocking every reissue — is
+        re-synchronized by the recovery wizard adopting the remote receipt."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        payment = self._pay(invoice)
+        payment.invalidate_recordset()
+        original_doc_id = payment.l10n_pt_doc_id
+        original_doc_number = payment.l10n_pt_doc_number
+        self.assertTrue(original_doc_id)
+
+        # Every local trace of the receipt registration is gone.
+        payment.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
+        self.env["l10n_pt.fiscal.document"].sudo().search(
+            [("related_ref", "=", f"account.payment,{payment.id}")]
+        ).unlink()
+
+        self._recover_wizard(payment, original_doc_number)
+        payment.invalidate_recordset()
+
+        self.assertEqual(payment.l10n_pt_doc_id, original_doc_id)
+        self.assertEqual(payment.l10n_pt_doc_number, original_doc_number)
 
     @patch("requests.request")
     def test_cancel_payment_voids_remote_receipt(self, mock_request):

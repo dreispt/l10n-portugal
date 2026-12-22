@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_pt_invoicexpress_recover,l10n.pt.invoicexpress.recover,l10n.pt.invoicexpress.recover,account.group_account_invoice,crud,
