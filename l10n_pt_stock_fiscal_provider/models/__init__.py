@@ -1,3 +1,4 @@
+from . import l10n_pt_fiscal_provider
 from . import stock_picking_type
 from . import stock_picking
 from . import l10n_pt_fiscal_document

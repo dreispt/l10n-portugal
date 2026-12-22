@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="l10n_pt_fiscal_provider_view_form" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.provider.form.stock</field>
+        <field name="model">l10n_pt.fiscal.provider</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_view_form"
+        />
+        <field name="arch" type="xml">
+            <field name="receipt_policy" position="after">
+                <field name="guide_policy" />
+            </field>
+        </field>
+    </record>
+</odoo>

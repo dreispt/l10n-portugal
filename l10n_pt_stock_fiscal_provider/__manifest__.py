@@ -15,6 +15,7 @@
     "depends": ["stock", "l10n_pt_account_fiscal_provider"],
     "data": [
         "data/ir_actions_server.xml",
+        "views/l10n_pt_fiscal_provider_views.xml",
         "views/stock_picking_type_view.xml",
         "views/stock_picking_view.xml",
     ],
