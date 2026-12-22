@@ -103,11 +103,12 @@ class TestSaleDownpayment(common.TransactionCase):
             )
         )
 
-        # Once issued, the customer-facing note explicitly identifies the
-        # credit note applying the advance payment, the credited advance
-        # invoice, and the open amount.
+        # Confirming the credit note already adds the customer-facing note
+        # to the draft invoice. The note explicitly identifies the credit
+        # note applying the advance payment, the credited advance invoice,
+        # and the open amount.
         invoice.action_confirm_l10n_pt_advance_payment_credit_notes()
-        invoice.action_post()
+        self.assertEqual(invoice.state, "draft")
         (note,) = invoice.invoice_line_ids.filtered(
             lambda line: line.display_type == "line_note"
         )

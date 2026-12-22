@@ -48,11 +48,13 @@ to the customer and, when emailed, include the credit note PDFs.
 
 ### Customer-facing advance note
 
-- No explanatory note is needed while the final invoice is draft.
-- When the final invoice is validated, all non-cancelled linked credit
-  notes must already be posted in the normal workflow.
-- Validation then creates one note on the final invoice before the invoice
-  is posted.
+- No explanatory note is needed while any linked credit note is still draft.
+- When posting linked credit notes leaves every non-cancelled linked credit
+  note posted, one note is created on the final invoice. In the normal
+  workflow this happens while the final invoice is still draft, as soon as
+  the advance payment credit notes are confirmed.
+- Validating the final invoice also creates the note if it is missing, as a
+  repair path for inconsistent or pre-upgrade data.
 - The note states the total credited amount, the advance invoice numbers,
   the credit note numbers, and the remaining open amount.
 - The note is written in the customer language, falling back to the user's
@@ -63,6 +65,11 @@ to the customer and, when emailed, include the credit note PDFs.
   or line reordering is needed.
 - Revalidating an invoice reset to draft refreshes the generated note
   instead of duplicating it.
+
+*2026-12-22 — superseded timing decision: the first design created the
+note only during final-invoice validation. The note must now appear as
+soon as credit note confirmation completes, even while the final invoice
+remains draft. Validation remains a repair path for missing notes.*
 
 ### Email document package
 
@@ -127,3 +134,4 @@ document identities.
 - [x] Keep replacement invoices from taking credit notes linked to another invoice.
 - [x] Remove the validation bypass for unissued credit notes.
 - [x] Write the customer-facing note in the customer language.
+- [x] Create the customer-facing note when advance credit notes are confirmed.
