@@ -4,7 +4,7 @@
 
 import logging
 
-from odoo import exceptions, fields, models
+from odoo import api, exceptions, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -21,6 +21,58 @@ TRANSPORT_DOC_TYPES = {
 # pylint: disable=consider-merging-classes-inherited
 class L10nPtFiscalProviderInvoiceXpress(models.Model):
     _inherit = "l10n_pt.fiscal.provider"
+
+    # -- Automatic operation type configuration ------------------------------
+
+    def _update_default_doctype(self):
+        # When an InvoiceXpress account record gains credentials, apply
+        # it to the outgoing operation types of the companies linked to
+        # it that have no fiscal configuration yet. Fiscal providers only
+        # apply to Portuguese companies.
+        providers = self.filtered(
+            lambda p: (
+                p.code == "invoicexpress"
+                and p.invoicexpress_account_name
+                and p.invoicexpress_api_key
+            )
+        )
+        for provider in providers:
+            companies = self.env["res.company"].search(
+                [
+                    ("invoicexpress_provider_id", "=", provider.id),
+                    ("account_fiscal_country_id.code", "=", "PT"),
+                ]
+            )
+            pick_types_todo = self.env["stock.picking.type"].search(
+                [
+                    ("company_id", "in", companies.ids),
+                    ("l10n_pt_doc_provider_id", "=", False),
+                    ("code", "=", "outgoing"),
+                ]
+            )
+            for picktype in pick_types_todo:
+                picktype.write(
+                    {
+                        "l10n_pt_doc_provider_id": provider.id,
+                        "l10n_pt_doc_type": "GT",
+                    }
+                )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        res = super().create(vals_list)
+        if any(
+            {"invoicexpress_account_name", "invoicexpress_api_key"} & set(vals)
+            for vals in vals_list
+        ):
+            res._update_default_doctype()
+        return res
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {"invoicexpress_account_name", "invoicexpress_api_key"} & set(vals):
+            self._update_default_doctype()
+        return res
 
     # -- Document type ------------------------------------------------------
 
@@ -48,10 +100,11 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         # type check happens at issuance.
         if record._name == "stock.picking.type":
             company = record.company_id.sudo()
+            provider = self._get_provider("invoicexpress", company=record.company_id)
             return bool(
                 company.account_fiscal_country_id.code == "PT"
-                and company.invoicexpress_account_name
-                and company.invoicexpress_api_key
+                and provider.invoicexpress_account_name
+                and provider.invoicexpress_api_key
             )
         return super()._is_available(record)
 
@@ -245,7 +298,7 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         picking.ensure_one()
         picking.check_access("read")
         remote_id = remote_id or picking.l10n_pt_doc_id
-        if picking.l10n_pt_doc_provider_id != self or not remote_id:
+        if picking.l10n_pt_doc_provider_id.code != "invoicexpress" or not remote_id:
             return
         if not self._transport_document_type(picking):
             return
