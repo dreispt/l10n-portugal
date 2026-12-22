@@ -1,5 +1,4 @@
-# Translation of Odoo Server.
-# This file contains the translation of the following modules:
+# Translation of Odoo Server.# This file contains the translation of the following modules:
 # 	* l10n_pt_account_fiscal_provider
 #
 msgid ""
@@ -17,6 +16,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 msgid ""
 "%(attachment_name)s (detached by %(user)s on "
@@ -27,6 +27,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "%(doc)s already carries legal document %(number)s; it cannot be relinked."
@@ -36,6 +37,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "A credit note must reverse a posted customer invoice; %(doc)s has no valid "
@@ -46,6 +48,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "A debit note must reference a posted customer invoice; %(doc)s has no valid "
@@ -53,11 +56,6 @@ msgid ""
 msgstr ""
 "Uma nota de débito deve referenciar uma fatura de cliente contabilizada; "
 "%(doc)s não tem uma fatura original válida."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.constraint,message:l10n_pt_account_fiscal_provider.constraint_l10n_pt_fiscal_provider_unique_code
-msgid "A legal document provider code must be unique."
-msgstr "O código de um provedor de documentos legais tem de ser único."
 
 #. module: l10n_pt_account_fiscal_provider
 #: model:ir.model.constraint,message:l10n_pt_account_fiscal_provider.constraint_l10n_pt_fiscal_series_unique_remote
@@ -81,6 +79,8 @@ msgstr "Ativo"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 #: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_action
@@ -252,6 +252,8 @@ msgstr "Documento"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "Document %(doc)s is missing the legal document type!"
@@ -259,6 +261,7 @@ msgstr "O documento %(doc)s não tem o tipo de documento legal!"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 msgid ""
 "Document %(doc)s requires a Document Series to be issued through "
@@ -286,6 +289,7 @@ msgstr "Tipo de Documento"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "Document series"
 msgstr "Séries de documento"
@@ -297,6 +301,7 @@ msgstr "As séries de documento são espelhadas a partir dos provedores:"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal_document
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form_l10n_pt_fiscal_document
@@ -353,6 +358,7 @@ msgstr "Série de Faturas"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_journal.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
 msgid ""
 "Invoice, credit note and debit note series can only be pinned on sales "
@@ -510,12 +516,14 @@ msgstr "Série de Documentos Legais"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "Legal document PDF pending"
 msgstr "PDF do documento legal pendente"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_journal.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
 msgid "Legal document providers can only be set on Portuguese journals."
 msgstr ""
@@ -545,12 +553,14 @@ msgstr "Metadados"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 msgid "Moves with a fiscal document cannot be deleted."
 msgstr "Os lançamentos com documento fiscal não podem ser eliminados."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 msgid "Moves with a fiscal document cannot be reset to draft."
 msgstr "Os lançamentos com documento fiscal não podem voltar a rascunho."
@@ -577,24 +587,28 @@ msgstr "Ainda não existem séries de documento sincronizadas."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "No legal document provider is configured on this company."
 msgstr "Não existe provedor de documentos legais configurado nesta empresa."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 msgid "Only draft journal entries can be cancelled."
 msgstr "Só é possível anular lançamentos de diário em rascunho."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "Only internal users can synchronize document series."
 msgstr "Só utilizadores internos podem sincronizar séries de documento."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "Open"
 msgstr "Abrir"
@@ -616,6 +630,7 @@ msgstr "Pagamento"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_partial_reconcile.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_partial_reconcile.py:0
 msgid ""
 "Payment %(payment)s settles issued fiscal documents and requires a Receipt "
@@ -632,6 +647,7 @@ msgstr "Pagamentos"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 msgid "Payments with a fiscal document cannot be deleted."
 msgstr "Os pagamentos com documento fiscal não podem ser eliminados."
@@ -703,11 +719,6 @@ msgstr ""
 "                            vendas:"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.module.module,summary:base.module_l10n_pt_account_fiscal_provider
-msgid "Provider-agnostic framework for Portuguese certified documents"
-msgstr ""
-"Estrutura independente do provedor para documentos certificados portugueses"
-
 #. module: l10n_pt_account_fiscal_provider
 #: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__remote_code
 msgid "Provider-native series identifier sent at issuance."
@@ -743,6 +754,7 @@ msgstr "Série de Recibos"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_journal.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
 msgid ""
 "Receipt series can only be pinned on sales or bank journals; %(journal)s is "
@@ -787,6 +799,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid ""
 "Series sync failed for %(count)s provider(s); check their configuration."
@@ -796,6 +809,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "Series synchronized for the configured providers (%(count)s records)."
 msgstr ""
@@ -825,18 +839,21 @@ msgstr "Sincronizar"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "The %(provider)s provider does not support cancelling legal documents."
 msgstr "O provedor %(provider)s não suporta a anulação de documentos legais."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "The %(provider)s provider does not support issuing legal documents."
 msgstr "O provedor %(provider)s não suporta a emissão de documentos legais."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The credit note %(doc)s must belong to the same company and customer as its "
@@ -847,6 +864,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The debit note %(doc)s must belong to the same company and customer as its "
@@ -857,6 +875,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 msgid ""
 "The legal document PDF has not been retrieved yet. Print the document to "
@@ -867,6 +886,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "The legal document PDF is unavailable. Try again later."
 msgstr ""
@@ -874,6 +894,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The legal document has not been issued. Issue it before printing or sending "
@@ -883,12 +904,15 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "The legal document on %(doc)s is missing its identifier or number."
 msgstr "O documento legal em %(doc)s não tem o identificador ou número."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
 msgid ""
@@ -900,6 +924,9 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
@@ -908,6 +935,7 @@ msgstr "O provedor de documentos legais %(code)s não está instalado."
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The legal document provider %(code)s is not installed. Reinstall it to "
@@ -918,6 +946,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 msgid ""
 "The legal document provider on %(invoice)s does not match the provider "
@@ -928,6 +957,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The original invoice %(invoice)s has no issued legal document; post and "
@@ -938,6 +968,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The original invoice %(invoice)s has no issued legal document; post and "
@@ -948,6 +979,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The original invoice %(invoice)s was not issued through the same legal "
@@ -984,6 +1016,7 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_move.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
 msgid ""
 "This entry is the journal entry of payments with fiscal documents. Cancel "
@@ -995,12 +1028,14 @@ msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/tests/test_provider_invoice_pdf.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/tests/test_provider_invoice_pdf.py:0
 msgid "provider rejected the document"
 msgstr "o provedor rejeitou o documento"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "related_ref"
 msgstr ""
@@ -1015,259 +1050,9 @@ msgstr ""
 "%(doc)s não tem recibo emitido. Use o botão Emitir Recibo antes de imprimir."
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.module.module,description:base.module_l10n_pt_account_fiscal_provider
-msgid ""
-".. image:: https://odoo-community.org/readme-banner-image\n"
-"   :target: https://odoo-community.org/get-involved?utm_source=readme\n"
-"   :alt: Odoo Community Association\n"
-"\n"
-"==================================\n"
-"Portugal - Account Fiscal Provider\n"
-"==================================\n"
-"\n"
-".. \n"
-"   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
-"   !! This file is generated by oca-gen-addon-readme !!\n"
-"   !! changes will be overwritten.                   !!\n"
-"   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
-"   !! source digest: sha256:fb24d224ac5e5be7bb0b4043da6cd2f323f22c9341ad7df716a8facd993213e8\n"
-"   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
-"\n"
-".. |badge1| image:: https://img.shields.io/badge/maturity-Beta-yellow.png\n"
-"    :target: https://odoo-community.org/page/development-status\n"
-"    :alt: Beta\n"
-".. |badge2| image:: https://img.shields.io/badge/license-LGPL--3-blue.png\n"
-"    :target: http://www.gnu.org/licenses/lgpl-3.0-standalone.html\n"
-"    :alt: License: LGPL-3\n"
-".. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fl10n--portugal-lightgray.png?logo=github\n"
-"    :target: https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_account_fiscal_provider\n"
-"    :alt: OCA/l10n-portugal\n"
-".. |badge4| image:: https://img.shields.io/badge/weblate-Translate%20me-F47D42.png\n"
-"    :target: https://translation.odoo-community.org/projects/l10n-portugal-20-0/l10n-portugal-20-0-l10n_pt_account_fiscal_provider\n"
-"    :alt: Translate me on Weblate\n"
-".. |badge5| image:: https://img.shields.io/badge/runboat-Try%20me-875A7B.png\n"
-"    :target: https://runboat.odoo-community.org/builds?repo=OCA/l10n-portugal&target_branch=20.0\n"
-"    :alt: Try me on Runboat\n"
-"\n"
-"|badge1| |badge2| |badge3| |badge4| |badge5|\n"
-"\n"
-"This addon provides a common framework for issuing Portuguese certified\n"
-"sales documents through a legal document provider. It does not connect\n"
-"to an invoicing service on its own: a provider addon, such as\n"
-"``l10n_pt_account_invoicexpress``, supplies the integration.\n"
-"\n"
-"**Table of contents**\n"
-"\n"
-".. contents::\n"
-"   :local:\n"
-"\n"
-"Configuration\n"
-"=============\n"
-"\n"
-"1. Install the addon for the legal document provider you want to use.\n"
-"   This framework does not include any providers by itself.\n"
-"2. Configure the provider for the Portuguese company using the provider\n"
-"   addon's instructions. Credentials and document defaults, where\n"
-"   applicable, belong to that addon.\n"
-"3. Go to **Accounting > Configuration > Journals** and open a sales\n"
-"   journal for the Portuguese company. Select the provider in **Legal\n"
-"   Document Provider** — only providers whose adapter addon is installed\n"
-"   appear in the selector — complete any additional journal fields\n"
-"   required by that provider, and save. Repeat for each sales journal\n"
-"   that should use a provider.\n"
-"\n"
-"Leave **Legal Document Provider** empty on journals that should not send\n"
-"documents to an external service.\n"
-"\n"
-"Payments take their provider from the sales journal of a linked invoice\n"
-"when there is one. A standalone payment (no linked invoice) falls back\n"
-"to its own journal, so a bank or cash journal also needs a provider\n"
-"configured for its receipts to be issued.\n"
-"\n"
-"Usage\n"
-"=====\n"
-"\n"
-"**Using the invoice form**\n"
-"\n"
-"1. Create a customer invoice or credit note in a sales journal with a\n"
-"   configured provider. The document type is derived from the Odoo\n"
-"   document and the picked series — it is shown read-only. The\n"
-"   **Document Series** picker appears when the journal has a provider\n"
-"   set (or a series was previously picked) and only offers series of the\n"
-"   document's family: invoices take FT and FR (invoice-receipt) series,\n"
-"   other types only their own; untyped series are always accepted.\n"
-"   Picking a typed series decides the document type — an FR series turns\n"
-"   the invoice into an invoice-receipt. The journal's series pin\n"
-"   prefills the picker on new drafts. Confirming requires a series when\n"
-"   the journal's provider issues documents — pick one before confirming.\n"
-"2. Confirm the document. Odoo asks the provider to issue it when the\n"
-"   invoice actually posts, not when an invoice is scheduled. Once the\n"
-"   invoice is linked to a legal document, it cannot be reset to draft.\n"
-"3. Use **Print** to open the official document. Odoo first tries the\n"
-"   provider's PDF, fetching and storing it when needed; when no PDF can\n"
-"   be produced it falls back to any stored invoice PDF. The stored PDF\n"
-"   is the invoice's reference document for the standard **Send & Print**\n"
-"   flow.\n"
-"4. **Cancel** an issued invoice to void the legal document on the\n"
-"   provider (\"anular\") before Odoo cancels the move locally. A provider\n"
-"   that cannot void documents, or a missing adapter, blocks the\n"
-"   cancellation. Cancelled documents cannot be reset to draft or\n"
-"   reconfirmed; issue a credit note instead. The cancel wizard asks for\n"
-"   the reason sent to the provider; the invoice's **Portugal Fiscal\n"
-"   Document** tab then shows the reason, who cancelled and when.\n"
-"\n"
-"For posted invoices issued through a provider, Odoo uses the provider's\n"
-"PDF for printing and sending. The PDF is fetched when the document is\n"
-"issued and on demand through **Print**; printing or downloading before\n"
-"it is stored reports that it has not been retrieved yet. When **Send &\n"
-"Print** has no stored PDF but the provider offers a link, the email\n"
-"carries that link instead of a PDF attachment. Posted customer invoices\n"
-"on Portuguese journals without a provider print as proforma invoices.\n"
-"\n"
-"**Implementing a provider**\n"
-"\n"
-"Add ``l10n_pt_account_fiscal_provider`` to your addon's dependencies.\n"
-"Extend ``l10n_pt.fiscal.provider`` with ``_inherit`` (no ``_name`` —\n"
-"adapters share the provider model, like ``payment.provider``), declare\n"
-"your code on the ``code`` selection and register the provider record —\n"
-"typically from the addon's ``post_init_hook``:\n"
-"\n"
-".. code:: python\n"
-"\n"
-"   def _archive_my_providers(records):\n"
-"       records.sudo().write({\"active\": False})\n"
-"\n"
-"\n"
-"   class L10nPtFiscalProviderMine(models.Model):\n"
-"       _inherit = \"l10n_pt.fiscal.provider\"\n"
-"\n"
-"       code = fields.Selection(\n"
-"           selection_add=[(\"my_code\", \"My Provider\")],\n"
-"           # Required selection fields need an ondelete policy; archiving\n"
-"           # keeps history when the adapter is uninstalled.\n"
-"           ondelete={\"my_code\": _archive_my_providers},\n"
-"       )\n"
-"\n"
-"\n"
-"   def post_init_hook(env):\n"
-"       env[\"l10n_pt.fiscal.provider\"]._register_provider(\"my_code\")\n"
-"\n"
-"Registration creates or reactivates the durable\n"
-"``l10n_pt.fiscal.provider`` row named after the selection label. The\n"
-"journal selector lists only active records; uninstalling the adapter\n"
-"archives its rows through the ``ondelete`` policy, while reinstalling\n"
-"restores them through the post-init registration. Provider records\n"
-"survive adapter uninstallation: issued documents keep their provider\n"
-"link and cached PDFs remain printable, while posting a new document for\n"
-"a removed provider is blocked until the adapter is reinstalled.\n"
-"\n"
-"Implement the provider contract on the same model. Every override must\n"
-"be guarded by ``self.code`` so records of other providers keep the\n"
-"defaults:\n"
-"\n"
-".. code:: python\n"
-"\n"
-"   def _is_available(self, journal):\n"
-"       if self.code != \"my_code\":\n"
-"           return super()._is_available(journal)\n"
-"       ...\n"
-"\n"
-"- ``_is_available(journal)``: check the company and journal\n"
-"  configuration needed to issue documents.\n"
-"- ``_get_document_type(document)``: return the provider's document type\n"
-"  code for the record. For ``account.move`` sources the common\n"
-"  ``move_type`` → AT code mapping is ``_account_move_doc_types``\n"
-"  (``out_invoice`` → FT, ``out_refund`` → NC); return the subset the\n"
-"  provider issues or override for other mappings.\n"
-"- ``_create_fiscal_document(document)``: create and finalize the legal\n"
-"  document. Record the result through the mixin's\n"
-"  ``_l10n_pt_store_document(remote_id, number, extra=None)``, the only\n"
-"  sanctioned write path for ``l10n_pt_doc_id`` and\n"
-"  ``l10n_pt_doc_number``. The provider document link belongs on the\n"
-"  fiscal document registry row (``preview_url``), passed in the\n"
-"  registration ``vals``.\n"
-"\n"
-"Optional methods cover PDF retrieval\n"
-"(``_get_fiscal_document_pdf(document)``, returning bytes or ``None``),\n"
-"cancellation (``_cancel_fiscal_document(document)``, which must be\n"
-"idempotent — the default refuses so providers that cannot void documents\n"
-"block local cancels; ``_cancel_fiscal_document_row(fiscal_document)`` is\n"
-"the optional per-document variant behind the registry's **Cancel Legal\n"
-"Document** action, for sources that can issue several documents),\n"
-"document series (``_supports_document_series(document)`` and\n"
-"``_sync_document_series()``).\n"
-"\n"
-"``account.move`` already uses ``l10n_pt.fiscal.provider.mixin``. The\n"
-"mixin supplies the ``l10n_pt_doc_*`` fields and the document actions:\n"
-"``l10n_pt_create_document()``. The sales posting flow calls the creation\n"
-"action for eligible moves without a provider document ID; provider\n"
-"addons should not create a second document from their own posting hook.\n"
-"\n"
-"Adapters are thin shells: they implement the contract hooks with\n"
-"provider-API specifics only (endpoints, payload mapping, auth, remote\n"
-"error handling). Business rules common to Portuguese providers live in\n"
-"this module as mixin helpers the adapter calls:\n"
-"\n"
-"- ``_l10n_pt_doc_series_for(doc_type)``: local series resolution —\n"
-"  document pick over journal pin, stale provider picks discarded.\n"
-"- ``_l10n_pt_credit_reason()``: the credit-note reason carried by\n"
-"  ``ref`` (the reversal wizard embeds it as \"Reversal of: , \").\n"
-"- ``_l10n_pt_check_credit_document()``: structural credit-note rules —\n"
-"  posted ``out_invoice`` original, same provider, same company and\n"
-"  customer, original already issued.\n"
-"\n"
-"Provider-specific constraints stay in the adapter: whether a reason is\n"
-"required, its length limit, supported currencies/document types, and any\n"
-"remote-side validation.\n"
-"\n"
-"Bug Tracker\n"
-"===========\n"
-"\n"
-"Bugs are tracked on `GitHub Issues <https://github.com/OCA/l10n-portugal/issues>`_.\n"
-"In case of trouble, please check there if your issue has already been reported.\n"
-"If you spotted it first, help us to smash it by providing a detailed and welcomed\n"
-"`feedback <https://github.com/OCA/l10n-portugal/issues/new?body=module:%20l10n_pt_account_fiscal_provider%0Aversion:%2020.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.\n"
-"\n"
-"Do not contact contributors directly about support or help with technical issues.\n"
-"\n"
-"Credits\n"
-"=======\n"
-"\n"
-"Authors\n"
-"-------\n"
-"\n"
-"* Daniel Reis\n"
-"\n"
-"Maintainers\n"
-"-----------\n"
-"\n"
-"This module is maintained by the OCA.\n"
-"\n"
-".. image:: https://odoo-community.org/logo.png\n"
-"   :alt: Odoo Community Association\n"
-"   :target: https://odoo-community.org\n"
-"\n"
-"OCA, or the Odoo Community Association, is a nonprofit organization whose\n"
-"mission is to support the collaborative development of Odoo features and\n"
-"promote its widespread use.\n"
-"\n"
-".. |maintainer-dreispt| image:: https://github.com/dreispt.png?size=40px\n"
-"    :target: https://github.com/dreispt\n"
-"    :alt: dreispt\n"
-"\n"
-"Current `maintainer <https://odoo-community.org/page/maintainer-role>`__:\n"
-"\n"
-"|maintainer-dreispt| \n"
-"\n"
-"This module is part of the `OCA/l10n-portugal <https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_account_fiscal_provider>`_ project on GitHub.\n"
-"\n"
-"You are welcome to contribute. To learn how please visit https://odoo-community.org/page/Contribute.\n"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__guide_policy__automatic
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__invoice_policy__automatic
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__receipt_policy__automatic
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "Automatic"
 msgstr "Automático"
 
@@ -1285,19 +1070,6 @@ msgstr ""
 "explícita e a impressão fica bloqueada até lá."
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__guide_policy
-msgid ""
-"Automatic: issue at picking validation, blocking on failure, and poll the "
-"PDF. On Print: printing the delivery slip issues the guide best-effort. "
-"Manual: guides are only issued through the explicit action and printing is "
-"blocked until then."
-msgstr ""
-"Automático: emite ao validar a transferência, bloqueando em caso de falha, e"
-" consulta o PDF. Ao Imprimir: imprimir a guia de remessa emite a guia da "
-"melhor forma possível. Manual: as guias só são emitidas através da ação "
-"explícita e a impressão fica bloqueada até lá."
-
-#. module: l10n_pt_account_fiscal_provider
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_view_form
 msgid "Document Generation"
 msgstr "Emissão de Documentos"
@@ -1307,11 +1079,6 @@ msgstr "Emissão de Documentos"
 #: model:ir.ui.menu,name:l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_menu
 msgid "Fiscal Providers"
 msgstr "Provedores de Documentos Legais"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__guide_policy
-msgid "Guides"
-msgstr "Guias"
 
 #. module: l10n_pt_account_fiscal_provider
 #: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__invoice_policy
@@ -1337,35 +1104,18 @@ msgid "Issue Receipt"
 msgstr "Emitir Recibo"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__guide_policy__manual
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__invoice_policy__manual
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__quotation_policy__manual
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__receipt_policy__manual
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "Manual"
 msgstr "Manual"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__quotation_policy
-msgid ""
-"Manual: printing or sending requires a current explicitly issued document. "
-"On Print: printing or sending issues the document best-effort and fetches "
-"the PDF in the same go."
-msgstr ""
-"Manual: imprimir ou enviar exige um documento atual emitido explicitamente. "
-"Ao Imprimir: imprimir ou enviar emite o documento da melhor forma possível e"
-" obtém o PDF no mesmo passo."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__guide_policy__on_print
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__quotation_policy__on_print
-#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__receipt_policy__on_print
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "On Print"
 msgstr "Ao Imprimir"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__quotation_policy
-msgid "Quotations"
-msgstr "Orçamentos"
 
 #. module: l10n_pt_account_fiscal_provider
 #: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__receipt_policy
@@ -1380,3 +1130,295 @@ msgid ""
 "The %(provider)s provider does not support cancelling individual legal "
 "documents."
 msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "manual"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "on_print"
+msgstr ""
+
+#~ msgid "A legal document provider code must be unique."
+#~ msgstr "O código de um provedor de documentos legais tem de ser único."
+
+#~ msgid ""
+#~ ".. image:: https://odoo-community.org/readme-banner-image\n"
+#~ "   :target: https://odoo-community.org/get-involved?utm_source=readme\n"
+#~ "   :alt: Odoo Community Association\n"
+#~ "\n"
+#~ "==================================\n"
+#~ "Portugal - Account Fiscal Provider\n"
+#~ "==================================\n"
+#~ "\n"
+#~ ".. \n"
+#~ "   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+#~ "   !! This file is generated by oca-gen-addon-readme !!\n"
+#~ "   !! changes will be overwritten.                   !!\n"
+#~ "   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+#~ "   !! source digest: sha256:fb24d224ac5e5be7bb0b4043da6cd2f323f22c9341ad7df716a8facd993213e8\n"
+#~ "   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+#~ "\n"
+#~ ".. |badge1| image:: https://img.shields.io/badge/maturity-Beta-yellow.png\n"
+#~ "    :target: https://odoo-community.org/page/development-status\n"
+#~ "    :alt: Beta\n"
+#~ ".. |badge2| image:: https://img.shields.io/badge/license-LGPL--3-blue.png\n"
+#~ "    :target: http://www.gnu.org/licenses/lgpl-3.0-standalone.html\n"
+#~ "    :alt: License: LGPL-3\n"
+#~ ".. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fl10n--portugal-lightgray.png?logo=github\n"
+#~ "    :target: https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_account_fiscal_provider\n"
+#~ "    :alt: OCA/l10n-portugal\n"
+#~ ".. |badge4| image:: https://img.shields.io/badge/weblate-Translate%20me-F47D42.png\n"
+#~ "    :target: https://translation.odoo-community.org/projects/l10n-portugal-20-0/l10n-portugal-20-0-l10n_pt_account_fiscal_provider\n"
+#~ "    :alt: Translate me on Weblate\n"
+#~ ".. |badge5| image:: https://img.shields.io/badge/runboat-Try%20me-875A7B.png\n"
+#~ "    :target: https://runboat.odoo-community.org/builds?repo=OCA/l10n-portugal&target_branch=20.0\n"
+#~ "    :alt: Try me on Runboat\n"
+#~ "\n"
+#~ "|badge1| |badge2| |badge3| |badge4| |badge5|\n"
+#~ "\n"
+#~ "This addon provides a common framework for issuing Portuguese certified\n"
+#~ "sales documents through a legal document provider. It does not connect\n"
+#~ "to an invoicing service on its own: a provider addon, such as\n"
+#~ "``l10n_pt_account_invoicexpress``, supplies the integration.\n"
+#~ "\n"
+#~ "**Table of contents**\n"
+#~ "\n"
+#~ ".. contents::\n"
+#~ "   :local:\n"
+#~ "\n"
+#~ "Configuration\n"
+#~ "=============\n"
+#~ "\n"
+#~ "1. Install the addon for the legal document provider you want to use.\n"
+#~ "   This framework does not include any providers by itself.\n"
+#~ "2. Configure the provider for the Portuguese company using the provider\n"
+#~ "   addon's instructions. Credentials and document defaults, where\n"
+#~ "   applicable, belong to that addon.\n"
+#~ "3. Go to **Accounting > Configuration > Journals** and open a sales\n"
+#~ "   journal for the Portuguese company. Select the provider in **Legal\n"
+#~ "   Document Provider** — only providers whose adapter addon is installed\n"
+#~ "   appear in the selector — complete any additional journal fields\n"
+#~ "   required by that provider, and save. Repeat for each sales journal\n"
+#~ "   that should use a provider.\n"
+#~ "\n"
+#~ "Leave **Legal Document Provider** empty on journals that should not send\n"
+#~ "documents to an external service.\n"
+#~ "\n"
+#~ "Payments take their provider from the sales journal of a linked invoice\n"
+#~ "when there is one. A standalone payment (no linked invoice) falls back\n"
+#~ "to its own journal, so a bank or cash journal also needs a provider\n"
+#~ "configured for its receipts to be issued.\n"
+#~ "\n"
+#~ "Usage\n"
+#~ "=====\n"
+#~ "\n"
+#~ "**Using the invoice form**\n"
+#~ "\n"
+#~ "1. Create a customer invoice or credit note in a sales journal with a\n"
+#~ "   configured provider. The document type is derived from the Odoo\n"
+#~ "   document and the picked series — it is shown read-only. The\n"
+#~ "   **Document Series** picker appears when the journal has a provider\n"
+#~ "   set (or a series was previously picked) and only offers series of the\n"
+#~ "   document's family: invoices take FT and FR (invoice-receipt) series,\n"
+#~ "   other types only their own; untyped series are always accepted.\n"
+#~ "   Picking a typed series decides the document type — an FR series turns\n"
+#~ "   the invoice into an invoice-receipt. The journal's series pin\n"
+#~ "   prefills the picker on new drafts. Confirming requires a series when\n"
+#~ "   the journal's provider issues documents — pick one before confirming.\n"
+#~ "2. Confirm the document. Odoo asks the provider to issue it when the\n"
+#~ "   invoice actually posts, not when an invoice is scheduled. Once the\n"
+#~ "   invoice is linked to a legal document, it cannot be reset to draft.\n"
+#~ "3. Use **Print** to open the official document. Odoo first tries the\n"
+#~ "   provider's PDF, fetching and storing it when needed; when no PDF can\n"
+#~ "   be produced it falls back to any stored invoice PDF. The stored PDF\n"
+#~ "   is the invoice's reference document for the standard **Send & Print**\n"
+#~ "   flow.\n"
+#~ "4. **Cancel** an issued invoice to void the legal document on the\n"
+#~ "   provider (\"anular\") before Odoo cancels the move locally. A provider\n"
+#~ "   that cannot void documents, or a missing adapter, blocks the\n"
+#~ "   cancellation. Cancelled documents cannot be reset to draft or\n"
+#~ "   reconfirmed; issue a credit note instead. The cancel wizard asks for\n"
+#~ "   the reason sent to the provider; the invoice's **Portugal Fiscal\n"
+#~ "   Document** tab then shows the reason, who cancelled and when.\n"
+#~ "\n"
+#~ "For posted invoices issued through a provider, Odoo uses the provider's\n"
+#~ "PDF for printing and sending. The PDF is fetched when the document is\n"
+#~ "issued and on demand through **Print**; printing or downloading before\n"
+#~ "it is stored reports that it has not been retrieved yet. When **Send &\n"
+#~ "Print** has no stored PDF but the provider offers a link, the email\n"
+#~ "carries that link instead of a PDF attachment. Posted customer invoices\n"
+#~ "on Portuguese journals without a provider print as proforma invoices.\n"
+#~ "\n"
+#~ "**Implementing a provider**\n"
+#~ "\n"
+#~ "Add ``l10n_pt_account_fiscal_provider`` to your addon's dependencies.\n"
+#~ "Extend ``l10n_pt.fiscal.provider`` with ``_inherit`` (no ``_name`` —\n"
+#~ "adapters share the provider model, like ``payment.provider``), declare\n"
+#~ "your code on the ``code`` selection and register the provider record —\n"
+#~ "typically from the addon's ``post_init_hook``:\n"
+#~ "\n"
+#~ ".. code:: python\n"
+#~ "\n"
+#~ "   def _archive_my_providers(records):\n"
+#~ "       records.sudo().write({\"active\": False})\n"
+#~ "\n"
+#~ "\n"
+#~ "   class L10nPtFiscalProviderMine(models.Model):\n"
+#~ "       _inherit = \"l10n_pt.fiscal.provider\"\n"
+#~ "\n"
+#~ "       code = fields.Selection(\n"
+#~ "           selection_add=[(\"my_code\", \"My Provider\")],\n"
+#~ "           # Required selection fields need an ondelete policy; archiving\n"
+#~ "           # keeps history when the adapter is uninstalled.\n"
+#~ "           ondelete={\"my_code\": _archive_my_providers},\n"
+#~ "       )\n"
+#~ "\n"
+#~ "\n"
+#~ "   def post_init_hook(env):\n"
+#~ "       env[\"l10n_pt.fiscal.provider\"]._register_provider(\"my_code\")\n"
+#~ "\n"
+#~ "Registration creates or reactivates the durable\n"
+#~ "``l10n_pt.fiscal.provider`` row named after the selection label. The\n"
+#~ "journal selector lists only active records; uninstalling the adapter\n"
+#~ "archives its rows through the ``ondelete`` policy, while reinstalling\n"
+#~ "restores them through the post-init registration. Provider records\n"
+#~ "survive adapter uninstallation: issued documents keep their provider\n"
+#~ "link and cached PDFs remain printable, while posting a new document for\n"
+#~ "a removed provider is blocked until the adapter is reinstalled.\n"
+#~ "\n"
+#~ "Implement the provider contract on the same model. Every override must\n"
+#~ "be guarded by ``self.code`` so records of other providers keep the\n"
+#~ "defaults:\n"
+#~ "\n"
+#~ ".. code:: python\n"
+#~ "\n"
+#~ "   def _is_available(self, journal):\n"
+#~ "       if self.code != \"my_code\":\n"
+#~ "           return super()._is_available(journal)\n"
+#~ "       ...\n"
+#~ "\n"
+#~ "- ``_is_available(journal)``: check the company and journal\n"
+#~ "  configuration needed to issue documents.\n"
+#~ "- ``_get_document_type(document)``: return the provider's document type\n"
+#~ "  code for the record. For ``account.move`` sources the common\n"
+#~ "  ``move_type`` → AT code mapping is ``_account_move_doc_types``\n"
+#~ "  (``out_invoice`` → FT, ``out_refund`` → NC); return the subset the\n"
+#~ "  provider issues or override for other mappings.\n"
+#~ "- ``_create_fiscal_document(document)``: create and finalize the legal\n"
+#~ "  document. Record the result through the mixin's\n"
+#~ "  ``_l10n_pt_store_document(remote_id, number, extra=None)``, the only\n"
+#~ "  sanctioned write path for ``l10n_pt_doc_id`` and\n"
+#~ "  ``l10n_pt_doc_number``. The provider document link belongs on the\n"
+#~ "  fiscal document registry row (``preview_url``), passed in the\n"
+#~ "  registration ``vals``.\n"
+#~ "\n"
+#~ "Optional methods cover PDF retrieval\n"
+#~ "(``_get_fiscal_document_pdf(document)``, returning bytes or ``None``),\n"
+#~ "cancellation (``_cancel_fiscal_document(document)``, which must be\n"
+#~ "idempotent — the default refuses so providers that cannot void documents\n"
+#~ "block local cancels; ``_cancel_fiscal_document_row(fiscal_document)`` is\n"
+#~ "the optional per-document variant behind the registry's **Cancel Legal\n"
+#~ "Document** action, for sources that can issue several documents),\n"
+#~ "document series (``_supports_document_series(document)`` and\n"
+#~ "``_sync_document_series()``).\n"
+#~ "\n"
+#~ "``account.move`` already uses ``l10n_pt.fiscal.provider.mixin``. The\n"
+#~ "mixin supplies the ``l10n_pt_doc_*`` fields and the document actions:\n"
+#~ "``l10n_pt_create_document()``. The sales posting flow calls the creation\n"
+#~ "action for eligible moves without a provider document ID; provider\n"
+#~ "addons should not create a second document from their own posting hook.\n"
+#~ "\n"
+#~ "Adapters are thin shells: they implement the contract hooks with\n"
+#~ "provider-API specifics only (endpoints, payload mapping, auth, remote\n"
+#~ "error handling). Business rules common to Portuguese providers live in\n"
+#~ "this module as mixin helpers the adapter calls:\n"
+#~ "\n"
+#~ "- ``_l10n_pt_doc_series_for(doc_type)``: local series resolution —\n"
+#~ "  document pick over journal pin, stale provider picks discarded.\n"
+#~ "- ``_l10n_pt_credit_reason()``: the credit-note reason carried by\n"
+#~ "  ``ref`` (the reversal wizard embeds it as \"Reversal of: , \").\n"
+#~ "- ``_l10n_pt_check_credit_document()``: structural credit-note rules —\n"
+#~ "  posted ``out_invoice`` original, same provider, same company and\n"
+#~ "  customer, original already issued.\n"
+#~ "\n"
+#~ "Provider-specific constraints stay in the adapter: whether a reason is\n"
+#~ "required, its length limit, supported currencies/document types, and any\n"
+#~ "remote-side validation.\n"
+#~ "\n"
+#~ "Bug Tracker\n"
+#~ "===========\n"
+#~ "\n"
+#~ "Bugs are tracked on `GitHub Issues <https://github.com/OCA/l10n-portugal/issues>`_.\n"
+#~ "In case of trouble, please check there if your issue has already been reported.\n"
+#~ "If you spotted it first, help us to smash it by providing a detailed and welcomed\n"
+#~ "`feedback <https://github.com/OCA/l10n-portugal/issues/new?body=module:%20l10n_pt_account_fiscal_provider%0Aversion:%2020.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.\n"
+#~ "\n"
+#~ "Do not contact contributors directly about support or help with technical issues.\n"
+#~ "\n"
+#~ "Credits\n"
+#~ "=======\n"
+#~ "\n"
+#~ "Authors\n"
+#~ "-------\n"
+#~ "\n"
+#~ "* Daniel Reis\n"
+#~ "\n"
+#~ "Maintainers\n"
+#~ "-----------\n"
+#~ "\n"
+#~ "This module is maintained by the OCA.\n"
+#~ "\n"
+#~ ".. image:: https://odoo-community.org/logo.png\n"
+#~ "   :alt: Odoo Community Association\n"
+#~ "   :target: https://odoo-community.org\n"
+#~ "\n"
+#~ "OCA, or the Odoo Community Association, is a nonprofit organization whose\n"
+#~ "mission is to support the collaborative development of Odoo features and\n"
+#~ "promote its widespread use.\n"
+#~ "\n"
+#~ ".. |maintainer-dreispt| image:: https://github.com/dreispt.png?size=40px\n"
+#~ "    :target: https://github.com/dreispt\n"
+#~ "    :alt: dreispt\n"
+#~ "\n"
+#~ "Current `maintainer <https://odoo-community.org/page/maintainer-role>`__:\n"
+#~ "\n"
+#~ "|maintainer-dreispt| \n"
+#~ "\n"
+#~ "This module is part of the `OCA/l10n-portugal <https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_account_fiscal_provider>`_ project on GitHub.\n"
+#~ "\n"
+#~ "You are welcome to contribute. To learn how please visit https://odoo-community.org/page/Contribute.\n"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Automatic: issue at picking validation, blocking on failure, and poll the "
+#~ "PDF. On Print: printing the delivery slip issues the guide best-effort. "
+#~ "Manual: guides are only issued through the explicit action and printing is "
+#~ "blocked until then."
+#~ msgstr ""
+#~ "Automático: emite ao validar a transferência, bloqueando em caso de falha, e"
+#~ " consulta o PDF. Ao Imprimir: imprimir a guia de remessa emite a guia da "
+#~ "melhor forma possível. Manual: as guias só são emitidas através da ação "
+#~ "explícita e a impressão fica bloqueada até lá."
+
+#~ msgid "Guides"
+#~ msgstr "Guias"
+
+#~ msgid ""
+#~ "Manual: printing or sending requires a current explicitly issued document. "
+#~ "On Print: printing or sending issues the document best-effort and fetches "
+#~ "the PDF in the same go."
+#~ msgstr ""
+#~ "Manual: imprimir ou enviar exige um documento atual emitido explicitamente. "
+#~ "Ao Imprimir: imprimir ou enviar emite o documento da melhor forma possível e"
+#~ " obtém o PDF no mesmo passo."
+
+#~ msgid "Quotations"
+#~ msgstr "Orçamentos"

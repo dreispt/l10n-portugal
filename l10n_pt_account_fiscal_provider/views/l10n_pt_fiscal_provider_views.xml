@@ -8,14 +8,12 @@
                 <sheet>
                     <div class="oe_title">
                         <h1>
-                            <field name="name" readonly="1" />
+                            <field name="name" />
                         </h1>
                     </div>
                     <group name="generation" string="Document Generation">
                         <field name="invoice_policy" />
                         <field name="receipt_policy" />
-                        <field name="guide_policy" />
-                        <field name="quotation_policy" />
                     </group>
                 </sheet>
             </form>
@@ -30,8 +28,6 @@
                 <field name="name" />
                 <field name="invoice_policy" />
                 <field name="receipt_policy" />
-                <field name="guide_policy" />
-                <field name="quotation_policy" />
             </list>
         </field>
     </record>

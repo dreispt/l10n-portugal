@@ -105,7 +105,7 @@ class AccountPayment(models.Model):
         return True
 
     def _l10n_pt_check_printable_receipt(self):
-        """Enforce the provider's receipt policy before printing.
+        """Enforce the receipt policy before printing.
 
         Manual mode blocks printing until a receipt is issued; On Print
         mode issues best-effort — a failed issuance never blocks the

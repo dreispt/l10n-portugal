@@ -269,17 +269,25 @@ enforcement), `l10n_pt_stock_fiscal_provider` (guides),
   drive it — **issuing** the document and **fetching the PDF** — but they
   surface as one selection per document family whose values encode both
   axes as a package.
-- Provider rows are global singletons, so the configuration is global per
-  provider rather than per company.
+- A provider record represents one integration account instance and
+  carries everything account-level: credentials and these policies. The
+  cardinality follows the account semantics of each adapter —
+  InvoiceXpress accounts are per company, so each company links to its
+  own provider record; FaturaCerto accounts are cross-company, so one
+  record serves every company. The configuration is therefore never per
+  journal or per operation type, and its effective scope — per company or
+  global — is the adapter's account scope.
 
 ## Spec
 
 ### One policy selection per document family
 
-The provider record carries four selection fields, one per document
-family: `invoice_policy`, `receipt_policy`, `guide_policy` and
-`quotation_policy`. Each value encodes the issuance timing and the PDF
-fetch behavior together:
+The provider record carries one selection field per document family:
+`invoice_policy` and `receipt_policy` in the account framework,
+`guide_policy` added by the stock module and `quotation_policy` by the
+sale module — each module owns the policy of the document family it
+implements, on the shared provider model. Each value encodes the
+issuance timing and the PDF fetch behavior together:
 
 - `automatic` — issue at the business event, blocking it on failure.
   After issuance, poll the provider PDF with the bounded retry (4
@@ -296,6 +304,34 @@ fetch behavior together:
 
 Explicit issuance always attempts the bounded PDF poll regardless of
 mode: it is a deliberate action and the user is already waiting.
+
+### Settings surface: company links to its provider record
+
+Users configure the policies in **Invoicing/Accounting Settings**, not in
+the debug-level provider menu. The adapter owns the surface:
+
+- `res.company` gains an adapter-specific link field (e.g.
+  `invoicexpress_provider_id`) pointing at the provider account record
+  serving that company. The link is a plain many2one with the standard
+  *Create and edit* option — no custom initialization action. Creating
+  the provider record from settings and filling its credentials in the
+  provider form is the onboarding flow for a new company.
+- The settings record exposes the link field and, once linked, the four
+  policy dropdowns as plain `related` fields with `readonly=False` —
+  the provider record stays the single source of truth, and the ORM's
+  related-field write-through replaces any compute/inverse or
+  get/set-values glue. Policy dropdowns are hidden while no provider is
+  linked, because a write with an unset link would silently go nowhere.
+- The link field has no `default=`: auto-linking every company to the
+  first provider row would silently share one company's account with
+  another in the per-company-account adapters. Setup is manual instead:
+  new companies link or create their provider account in settings, and
+  databases upgrading with credentials are linked by the migration
+  scripts. There is no automated initialization — a provider row only
+  exists because a user or a migration created it.
+- Selection lists are not duplicated: the provider model exposes
+  per-family selection methods (e.g. `_selection_invoice_policy`) that
+  both the provider fields and the settings related fields use.
 
 ### Per-family applicability
 
@@ -336,9 +372,13 @@ mode: it is a deliberate action and the user is already waiting.
 - **An `automatic` value for quotations issuing at order confirmation.**
   Rejected: confirmation is not a fiscal emission event and would
   consume numbering for orders never sent to the customer.
-- **Per-company or per-journal configuration.** Rejected for v1: provider
-  rows are global singletons; per-journal granularity can layer on later
-  without invalidating the provider-level default.
+- **Per-journal configuration.** Rejected: the policy belongs to the
+  provider account, not to the journal using it. Per-company granularity
+  is not a separate decision — it emerges from the adapter's account
+  cardinality: per-company accounts (InvoiceXpress) yield per-company
+  policies, cross-company accounts (FaturaCerto) yield global ones.
+  Per-journal granularity can still layer on later without invalidating
+  the provider-level default.
 - **Fixed-automatic receipts like invoices.** Rejected: receipt volume
   is high and not all deployments legalize receipts; explicit issuance
   and print-time issuance are legitimate operating modes.
@@ -353,5 +393,103 @@ mode: it is a deliberate action and the user is already waiting.
   print implements `on_print`/`manual` rules
 - [x] Sale: `on_print` mode reintroduces print/send-time issuance
   (best-effort) alongside the current `manual` blocking behavior
-- [ ] Tests per family and mode; SPECS cross-references in the sale and
+- [x] Tests per family and mode; SPECS cross-references in the sale and
   stock modules
+- [x] Settings surface: company→provider link, related policy dropdowns,
+  migration-time linking of existing companies (in `l10n_pt_account_invoicexpress`)
+
+# Credentials on provider records — spec
+
+**Status:** in progress
+**Date:** 2026-12-21
+**Scope:** `l10n_pt_account_invoicexpress` and the InvoiceXpress
+stock/sale adapters
+
+## Context
+
+Phase 1 put the policy dropdowns in settings, editing the provider
+record through the company's `invoicexpress_provider_id` link. But the
+credentials and behavior toggles still live on `res.company` — a
+borrowed convenience from when the settings UI needed company storage.
+A provider record is one integration account instance, so everything
+account-level belongs on it: credentials, behavior options, policies.
+The company record only links to the account serving it.
+
+## Spec
+
+- The four InvoiceXpress configuration fields move from `res.company`
+  to `l10n_pt.fiscal.provider` (adapter-inherited, keeping the
+  `invoicexpress_` prefix since several adapters share the model):
+  account name, API key, and the sync-contact-details toggle. The legacy
+  automatic-receipts boolean does not move: it is subsumed by the
+  receipt policy — the migration maps it, `True` to `automatic` (the
+  default) and `False` to `manual`.
+- Runtime resolution is uniform: the adapter's `_get_provider` override
+  is the single public resolution method, returning the provider row
+  linked to the company — the one passed, or the environment company
+  for document-less calls. Every credential or option check resolves
+  through it — `_get_config`, the `_is_available` checks across the
+  account, stock and sale adapters, `_auto_create_payment_receipts`,
+  the journal configuration constraint, and the framework's registry
+  flows — so validation and issuance can never disagree on the account
+  serving the operation. There is deliberately no fallback for
+  unlinked companies: resolution returns nothing and callers fail or
+  report unavailability, rather than guess which account might serve
+  them. Row identity carries no account semantics either: PDF retrieval
+  and cancel flows compare the issuer's adapter code, never the row —
+  documents are not re-pointed by the migration, so pre-migration
+  rows diverge from the company's linked row by design. Partner
+  synchronization passes the document's company explicitly, falling
+  back to the environment company only for document-less calls.
+- Settings keep the current UX: the credential and toggle inputs become
+  related fields through the company link, so editing them in settings
+  writes the provider record. The link field carries
+  `default_code` context so records created through it are valid
+  InvoiceXpress providers — `code` is required and readonly, so
+  quick-create without it would fail or produce dead rows.
+- The stock adapter's automatic picking-type configuration moves its
+  trigger from company writes to provider writes: when an InvoiceXpress
+  provider row gains credentials, the outgoing operation types of the
+  companies linked to it are configured, resolving the row per company
+  through the link rather than the `_get_provider` singleton.
+- Policies keep their spec defaults — `automatic` for invoices,
+  receipts and guides, `manual` for quotations — which are the
+  pre-feature behaviors, so no creation or migration path can produce
+  a behavior change. ORM defaults cover every create path, including
+  rows created by the migration.
+- The framework's `UNIQUE(code)` constraint is dropped: it enforced the
+  singleton era. `_get_provider` keeps its `limit=1` lookup as a compat
+  fallback, but operational resolution flows through journal/operation
+  type rows and the company link instead.
+- Migration `20.0.1.2.0` is scoped to genuine 19.0 configurations:
+  each company holding legacy credentials gets its own provider row —
+  claiming an existing unclaimed InvoiceXpress row when there is one,
+  otherwise a new row, which takes the ORM policy defaults. The legacy
+  column values (read by SQL before the orphaned columns are eventually
+  dropped) are copied onto the row, the company is linked, and the
+  company's journals and operation types are re-pointed at its row.
+  Documents are not touched: remote calls resolve credentials through
+  the company link, never the document's row, and dispatch only depends
+  on the row's adapter code.
+
+## Alternatives considered
+
+- **Keeping mirrored company fields as relateds.** Rejected: writable
+  relateds on company would still write through to the provider row,
+  adding indirection with zero benefit once settings resolve through
+  the link.
+- **Reusing one shared row for all companies.** Rejected: that is the
+  FaturaCerto cross-company cardinality; InvoiceXpress accounts are
+  per company, so rows must be per company for credentials to land on
+  the right account.
+
+## Tasks
+
+- [x] Adapter: credential and toggle fields on the provider model and
+  form view
+- [x] Runtime resolution rework (account, stock, sale)
+- [x] Settings: credentials related through the link, `default_code`
+  context
+- [x] Stock auto-configuration trigger on provider writes
+- [x] Migration `20.0.1.2.0` with per-company rows and re-pointing
+- [x] Tests updated; suites green
