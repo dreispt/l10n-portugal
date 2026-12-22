@@ -11,5 +11,6 @@
     "category": "Sales/Sales",
     "website": "https://github.com/OCA/l10n-portugal",
     "depends": ["l10n_pt_sale_fiscal_provider", "l10n_pt_account_invoicexpress"],
+    "data": ["views/res_config_settings_view.xml"],
     "installable": True,
 }
