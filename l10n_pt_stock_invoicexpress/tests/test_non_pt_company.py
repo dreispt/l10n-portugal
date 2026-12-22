@@ -13,16 +13,21 @@ class TestNonPtCompanyCredentials(common.TransactionCase):
     The credentials write hook applied the provider default to the
     company's outgoing operation types unconditionally, and the framework
     country constraint rejected the write — making a plain settings edit
-    on any non-PT company fail. The hook now skips companies whose fiscal
+    on any non-PT company fail. The hook — now triggered by credential
+    writes on the provider account record — skips companies whose fiscal
     country is not Portugal, mirroring the constraint.
     """
 
     def test_credentials_on_non_pt_company_do_not_configure_types(self):
-        """A non-PT company can hold credentials without fiscal defaults."""
+        """A non-PT company can link an account without fiscal defaults."""
         company = self.env.company
         company.account_fiscal_country_id = self.env.ref("base.us").id
+        provider = self.env["l10n_pt.fiscal.provider"].create(
+            {"name": "InvoiceXpress", "code": "invoicexpress"}
+        )
+        company.invoicexpress_provider_id = provider
 
-        company.write(
+        provider.write(
             {
                 "invoicexpress_account_name": "ACCOUNT",
                 "invoicexpress_api_key": "APIKEY",

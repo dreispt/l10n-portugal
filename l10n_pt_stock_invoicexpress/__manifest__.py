@@ -19,6 +19,7 @@
         "sale_stock",
     ],
     "data": [
+        "views/res_config_settings_view.xml",
         "views/stock_picking_view.xml",
         "views/stock_picking_type_view.xml",
     ],

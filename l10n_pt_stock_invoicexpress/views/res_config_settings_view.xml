@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.invoicexpress.stock</field>
+        <field name="model">res.config.settings</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_invoicexpress.res_config_settings_view_form"
+        />
+        <field name="arch" type="xml">
+            <xpath
+                expr="//setting[@id='l10n_pt_invoicexpress_doc_issuance']/div"
+                position="inside"
+            >
+                <div class="row" invisible="not invoicexpress_provider_id">
+                    <label for="invoicexpress_guide_policy" string="Guides" />
+                    <field name="invoicexpress_guide_policy" />
+                </div>
+                <div class="text-muted mb-2">
+                    Automatic issues at picking validation. On Print
+                    issues when the delivery slip is printed. Manual
+                    requires the explicit action and blocks printing
+                    until then.
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

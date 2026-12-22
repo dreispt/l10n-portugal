@@ -19,10 +19,6 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
     def setUp(self):
         super().setUp()
         self.StockPicking = self.env["stock.picking"]
-        self.provider = self.env["l10n_pt.fiscal.provider"]._get_provider(
-            "invoicexpress"
-        )
-        self.assertTrue(self.provider, "InvoiceXpress provider not registered")
         stock_location = self.env.ref("stock.stock_location_stock")
         self.warehouse = self.env["stock.warehouse"].search(
             [
@@ -52,7 +48,7 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
             }
         )
         # Setup defaults for Operation Types
-        self.warehouse.company_id._update_default_doctype()
+        self.provider._update_default_doctype()
         self.warehouse.out_type_id.write(
             {
                 "l10n_pt_doc_provider_id": self.provider.id,
