@@ -172,7 +172,9 @@ class L10nPtFiscalDocument(models.Model):
     def _l10n_pt_get_original_sale_provider(self):
         """Resolve the row's installed provider even if it is no longer configured."""
         self.ensure_one()
-        provider = self.env["l10n_pt.fiscal.provider"]._get_provider(self.provider)
+        provider = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            self.provider, company=self.company_id
+        )
         if not provider or provider.code not in provider._provider_codes():
             raise exceptions.UserError(
                 self.env._(

@@ -18,6 +18,7 @@
         "views/sale_order_views.xml",
         "views/report_sale_order.xml",
         "wizard/l10n_pt_sale_fiscal_cancel_views.xml",
+        "views/l10n_pt_fiscal_provider_views.xml",
         "views/l10n_pt_fiscal_document_views.xml",
     ],
     "installable": True,
