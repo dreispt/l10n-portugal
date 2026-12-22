@@ -81,7 +81,13 @@ class AccountMove(models.Model):
         res = super().action_post()
         credit_notes = self.filtered("l10n_pt_advance_payment_invoice_id")
         credit_notes |= self.l10n_pt_advance_payment_credit_note_ids
-        for credit_note in credit_notes.filtered(lambda move: move.state == "posted"):
+        posted_credit_notes = credit_notes.filtered(lambda move: move.state == "posted")
+        # Confirming the credit notes is when their numbers become
+        # available, so the draft final invoice can already explain the
+        # advance deduction to the customer.
+        invoices = posted_credit_notes.l10n_pt_advance_payment_invoice_id
+        invoices._l10n_pt_create_advance_payment_notes()
+        for credit_note in posted_credit_notes:
             credit_note._reconcile_advance_payment()
         return res
 
