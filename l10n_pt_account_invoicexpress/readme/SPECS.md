@@ -127,11 +127,12 @@ derived from the invoice lines' taxes instead.
 
 ### Provider registration
 
-- The adapter self-registers through the framework's
-  `l10n_pt.fiscal.provider._register_provider("invoicexpress")`
-  from its `post_init_hook` on install. On upgrade from Odoo 19.0, the
-  `20.0.1.0.0` post-migration registers it before moving the legacy
-  references and settings.
+- Provider rows are manual user setup: there is no automated
+  registration on install. A new company creates or links its account
+  row through Settings, filling the credentials on the provider form.
+  On upgrade from Odoo 19.0, the migration chain (`20.0.1.0.0` then
+  `20.0.1.2.0`) creates the rows and links the companies, so existing
+  configurations carry over without manual steps.
 - Journals and documents reference the durable provider record; the
   framework record is retained when this adapter is uninstalled, so issued
   documents keep their provider identity and cached PDFs.

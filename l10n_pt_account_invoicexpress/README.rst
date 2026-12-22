@@ -78,21 +78,50 @@ Connect an Odoo company
 
 1. Switch to the Portuguese company that issues the documents.
 2. As an accounting administrator, open **Settings** and locate
-   **Portugal Certified Invoicing**. Under **InvoiceXpress API**, fill
-   in **Account Name** and **API Key**, then save.
+   **Portugal Certified Invoicing**. Under **InvoiceXpress API**, pick
+   the **Provider** record serving this company — use **Create and
+   edit** for a new one — then fill in **Account Name** and **API Key**,
+   and save. The credentials live on the provider record and can also be
+   edited in its form.
 
-Each Odoo company maps to one InvoiceXpress account. Do not change the
-account name on a company that already issued invoices.
+Each Odoo company links to its own InvoiceXpress provider record:
+InvoiceXpress accounts are per company, so never point two companies at
+the same account. Do not change the account name on a provider record
+that already issued invoices.
 
-Two company options are enabled by default in the same Settings section:
+One company option is enabled by default in the same Settings section:
 
-- **Automatic Receipts** issues an InvoiceXpress receipt when an inbound
-  payment reconciles an issued InvoiceXpress invoice. Disable it when
-  receipts should not be created automatically.
 - **Sync Email and Phone** includes the customer's email and phone
   number in InvoiceXpress contact synchronization. Disable it when
   unclean local contact data makes InvoiceXpress reject customer
   creation or updates.
+
+The option, like the credentials, is stored on the provider record, so
+it follows the account rather than the Odoo company. Whether receipts
+are issued automatically is controlled by the Receipts policy below, not
+a separate toggle.
+
+Choose when legal documents are issued
+--------------------------------------
+
+In the same Settings section, under **Document Issuance**, select the
+**InvoiceXpress Provider** record serving this company — use **Create
+and edit** for a new company and fill in the account credentials in the
+provider form. Once linked, four dropdowns control how eagerly each
+document family is issued and its PDF fetched:
+
+- **Invoices PDF**: invoices are always issued at posting; this only
+  chooses when the certified PDF is fetched — **Automatic** (right after
+  issuance) or **Manual** (on print demand).
+- **Receipts**: **Automatic** (issue at posting or reconciliation), **On
+  Print** (issue when the receipt is printed), or **Manual** (only
+  through the *Issue Receipt* button; printing is blocked until issued).
+- **Guides**: **Automatic** (issue at picking validation), **On Print**
+  (issue when the delivery slip is printed), or **Manual** (explicit
+  action only).
+- **Quotations**: **Manual** (default — explicit action before printing
+  or sending) or **On Print** (best-effort issuance when the quotation
+  is printed or sent).
 
 Connect an Odoo sales journal
 -----------------------------
@@ -198,6 +227,22 @@ original document reference.
 
 If you report these invoices via SAF-T, download the export from
 InvoiceXpress.
+
+VAT MOSS invoices
+-----------------
+
+The module issues regular Portuguese document types (FT, FR, FS, NC,
+ND); it cannot issue VAT MOSS invoices for EU cross-border B2C sales of
+digital services. If you need those, issue them directly in
+InvoiceXpress.
+
+VAT MOSS documents issued in the past — before migrating or directly in
+the InvoiceXpress backoffice — keep working through their lifecycle:
+annulment, PDF retrieval and payment receipts all use the correct legacy
+endpoints automatically, and their payments are receipted through the
+normal RG receipt flow like any other invoice. InvoiceXpress itself no
+longer supports the MOSS document family in its v3 API, so no new VAT
+MOSS documents should be expected to appear.
 
 Live API test
 -------------

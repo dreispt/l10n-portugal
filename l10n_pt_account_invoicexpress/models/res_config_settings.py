@@ -19,34 +19,40 @@ def _normalize_vat_number(vat, country_code):
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
-    invoicexpress_account_name = fields.Char(
-        related="company_id.invoicexpress_account_name",
-        readonly=False,
-    )
-    invoicexpress_api_key = fields.Char(
-        related="company_id.invoicexpress_api_key",
-        readonly=False,
-    )
-    invoicexpress_auto_receipt = fields.Boolean(
-        related="company_id.invoicexpress_auto_receipt",
-        readonly=False,
-    )
     invoicexpress_sync_contact_details = fields.Boolean(
-        related="company_id.invoicexpress_sync_contact_details",
+        related="company_id.invoicexpress_provider_id.invoicexpress_sync_contact_details",
+        readonly=False,
+    )
+    # Document generation eagerness. The policies live on the provider
+    # record linked to the company — each company uses its own
+    # InvoiceXpress provider account — and the settings edit that
+    # record through the link, like every other InvoiceXpress setting.
+    invoicexpress_provider_id = fields.Many2one(
+        related="company_id.invoicexpress_provider_id",
+        readonly=False,
+    )
+    invoicexpress_invoice_policy = fields.Selection(
+        related="company_id.invoicexpress_provider_id.invoice_policy",
+        readonly=False,
+    )
+    invoicexpress_receipt_policy = fields.Selection(
+        related="company_id.invoicexpress_provider_id.receipt_policy",
         readonly=False,
     )
 
     def action_l10n_pt_invoicexpress_test_connection(self):
         self.ensure_one()
-        provider = self.env["l10n_pt.fiscal.provider"]._get_provider("invoicexpress")
+        provider = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress", company=self.company_id
+        )
         if not provider:
             raise exceptions.UserError(
                 self.env._(
-                    "The InvoiceXpress provider is not registered; "
-                    "reinstall the module or contact your administrator."
+                    "Link this company to an InvoiceXpress provider account "
+                    "in the settings above before testing the connection."
                 )
             )
-        # _call resolves credentials from the journal's company.
+        # _call resolves credentials from the company's provider account.
         journal = self.env["account.journal"].search(
             [("company_id", "=", self.company_id.id)], limit=1
         )

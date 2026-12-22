@@ -29,6 +29,11 @@ _DOC_TYPES = [
 
 PDF_URL = "https://invoicexpress-documents-pdfs.s3.eu-west-1.amazonaws.com/documents/receipt.pdf?X-Amz-Signature=fixture"
 
+# Receipt registrations mint sequential remote ids; responses keyed by
+# Idempotency-Key for replay, emulating the service's documented behavior.
+_RECEIPT_SEQ = [0]
+_RECEIPT_KEYS = {}
+
 
 def mock_request_side_effect(method, url, **kwargs):
     """
@@ -53,19 +58,24 @@ def mock_request_side_effect(method, url, **kwargs):
             status_code=200,
         )
     if "partial_payments.json" in url and method == "POST":
-        # The receipt id derives from the liquidated document id in the
-        # URL, so receipts of different invoices never share a remote id.
+        # Receipts mint sequential remote ids like the real service, so a
+        # duplicated registration is observable. An Idempotency-Key seen
+        # before replays the original registration, as documented.
+        key = (kwargs.get("headers") or {}).get("Idempotency-Key")
+        if key and key in _RECEIPT_KEYS:
+            return mock_response(_RECEIPT_KEYS[key], status_code=201)
+        _RECEIPT_SEQ[0] += 1
         doc_id = int(url.split("documents/")[1].split("/")[0])
-        return mock_response(
-            {
-                "receipt": {
-                    "id": doc_id + 20000000,
-                    "inverted_sequence_number": f"MYSEQ/{doc_id % 1000}",
-                    "permalink": "https://web.invoicexpress.com/documents/receipt-token",
-                }
-            },
-            status_code=201,
-        )
+        payload = {
+            "receipt": {
+                "id": 20000000 + _RECEIPT_SEQ[0],
+                "inverted_sequence_number": f"MYSEQ/{doc_id % 1000}",
+                "permalink": "https://web.invoicexpress.com/documents/receipt-token",
+            }
+        }
+        if key:
+            _RECEIPT_KEYS[key] = payload
+        return mock_response(payload, status_code=201)
     if method == "POST" or (method == "PUT" and "change-state.json" in url):
         return _document_response(method, url, kwargs)
     return mock_response({}, status_code=200)

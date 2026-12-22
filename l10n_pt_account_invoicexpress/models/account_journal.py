@@ -30,22 +30,25 @@ class AccountJournal(models.Model):
         # A journal on the InvoiceXpress provider must be fully
         # configured; a partial setup would post invoices without a
         # legal document and no warning. Credentials live on the
-        # company (Settings → Portugal Certified Invoicing).
+        # provider account record.
         for journal in self.filtered(
             lambda j: j.l10n_pt_doc_provider_id.code == "invoicexpress"
         ):
-            company = journal.company_id.sudo()
+            provider = journal.l10n_pt_doc_provider_id
+            provider = provider._get_provider(
+                "invoicexpress", company=journal.company_id
+            )
             if (
                 journal.invoicexpress_doc_type in (False, "none")
-                or not company.invoicexpress_account_name
-                or not company.invoicexpress_api_key
+                or not provider.invoicexpress_account_name
+                or not provider.invoicexpress_api_key
             ):
                 raise exceptions.UserError(
                     self.env._(
                         "Journal %(journal)s uses the InvoiceXpress "
                         "provider: set the document type and configure "
-                        "the account name and API key in the company "
-                        "settings, or select another provider.",
+                        "the account name and API key on the provider "
+                        "record, or select another provider.",
                         journal=journal.display_name,
                     )
                 )

@@ -76,6 +76,21 @@ the original document reference.
 If you report these invoices via SAF-T, download the export from
 InvoiceXpress.
 
+## VAT MOSS invoices
+
+The module issues regular Portuguese document types (FT, FR, FS, NC,
+ND); it cannot issue VAT MOSS invoices for EU cross-border B2C sales of
+digital services. If you need those, issue them directly in
+InvoiceXpress.
+
+VAT MOSS documents issued in the past — before migrating or directly in
+the InvoiceXpress backoffice — keep working through their lifecycle:
+annulment, PDF retrieval and payment receipts all use the correct legacy
+endpoints automatically, and their payments are receipted through the
+normal RG receipt flow like any other invoice. InvoiceXpress itself no
+longer supports the MOSS document family in its v3 API, so no new VAT
+MOSS documents should be expected to appear.
+
 ## Live API test
 
 `TestInvoiceXpressLive` is an opt-in smoke test that performs a real,

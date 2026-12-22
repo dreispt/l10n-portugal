@@ -32,18 +32,24 @@ class TestInvoiceXpressPdf(AccountTestInvoicingCommon):
         self.journal = self.company_data["default_journal_sale"]
         self.journal.write({"invoicexpress_doc_type": "invoice_receipt"})
         pt_country = self.env.ref("base.pt")
+        self.provider_record = (
+            self.env["l10n_pt.fiscal.provider"]
+            .sudo()
+            .create({"name": "InvoiceXpress", "code": "invoicexpress"})
+        )
         self.env.company.write(
             {
                 "country_id": pt_country.id,
                 "account_fiscal_country_id": pt_country.id,
+                "invoicexpress_provider_id": self.provider_record.id,
+            }
+        )
+        self.provider_record.sudo().write(
+            {
                 "invoicexpress_account_name": "SYNTHETIC",
                 "invoicexpress_api_key": "TEST-KEY",
             }
         )
-        self.provider_record = self.env["l10n_pt.fiscal.provider"].search(
-            [("code", "=", "invoicexpress")], limit=1
-        )
-        self.assertTrue(self.provider_record)
 
     def test_print_waits_for_pdf_then_caches_it(self):
         """A pending PDF errors once, then prints and caches the download."""

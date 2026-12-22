@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="l10n_pt_fiscal_provider_view_form" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.provider.form.invoicexpress</field>
+        <field name="model">l10n_pt.fiscal.provider</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_view_form"
+        />
+        <field name="arch" type="xml">
+            <group name="generation" position="before">
+                <field name="code" invisible="1" />
+                <group
+                    name="invoicexpress_credentials"
+                    string="InvoiceXpress Account"
+                    invisible="code != 'invoicexpress'"
+                >
+                    <field name="invoicexpress_account_name" />
+                    <field name="invoicexpress_api_key" password="True" />
+                    <field name="invoicexpress_sync_contact_details" />
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

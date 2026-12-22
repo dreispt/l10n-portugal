@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 import requests
 from werkzeug.urls import url_join
 
-from odoo import exceptions, fields, models
+from odoo import api, exceptions, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -53,19 +53,57 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         selection_add=[("invoicexpress", "InvoiceXpress")],
         ondelete={"invoicexpress": _archive_invoicexpress_providers},
     )
+    # The provider record is the InvoiceXpress account instance: it
+    # carries the account credentials and behavior options. Companies
+    # link to the row serving them through
+    # ``res.company.invoicexpress_provider_id``.
+    invoicexpress_account_name = fields.Char(
+        string="InvoiceXpress Account Name",
+        copy=False,
+    )
+    invoicexpress_api_key = fields.Char(
+        string="InvoiceXpress API Key",
+        groups="account.group_account_manager",
+        copy=False,
+    )
+    invoicexpress_sync_contact_details = fields.Boolean(
+        string="Sync InvoiceXpress Contact Details",
+        default=True,
+        help="Send the customer email and phone number when syncing contacts "
+        "to InvoiceXpress.",
+    )
 
     # -- Configuration ------------------------------------------------------
 
+    @api.model
+    def _get_provider(self, code, company=None):
+        """The InvoiceXpress account serving a company.
+
+        InvoiceXpress rows are per-company account instances: the
+        account is the provider record linked to the company — the one
+        passed, or the environment company for document-less calls —
+        and journals, operation types and sale orders of the same
+        company all share it. Every credential or option check must
+        resolve through here so validation and issuance never disagree
+        on the account. A company without a linked provider resolves
+        to nothing: there is no guessing which account might serve it,
+        and callers fail or report unavailability instead.
+        """
+        if code != "invoicexpress":
+            return super()._get_provider(code, company=company)
+        company = company or self.env.company
+        return company.sudo().invoicexpress_provider_id
+
     def _get_config(self, journal):
         journal.check_access("read")
-        company = journal.company_id.sudo()
-        account_name = company.invoicexpress_account_name
-        api_key = company.invoicexpress_api_key
+        provider = self._get_provider("invoicexpress", company=journal.company_id)
+        account_name = provider.invoicexpress_account_name
+        api_key = provider.invoicexpress_api_key
         if not account_name or not api_key:
             raise exceptions.UserError(
                 self.env._(
                     "Set the InvoiceXpress account name and API key "
-                    "in the company settings."
+                    "on the InvoiceXpress provider record."
                 )
             )
         if not re.fullmatch(
@@ -110,7 +148,13 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             try:
                 if response.content:
                     json_data = response.json()
-                    errors = json_data.get("errors", [])
+                    if isinstance(json_data, dict):
+                        errors = json_data.get("errors", [])
+                    elif isinstance(json_data, list):
+                        # Some endpoints answer failures with a bare
+                        # array of error objects instead of the usual
+                        # {"errors": [...]} envelope.
+                        errors = json_data
             except ValueError:
                 # Response doesn't contain JSON, use text content or empty errors
                 if response.text:
@@ -201,10 +245,10 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
     def _is_available(self, journal):
         if self.code != "invoicexpress":
             return super()._is_available(journal)
-        company = journal.company_id.sudo()
         if journal._name != "account.journal" or journal.country_code != "PT":
             return False
-        if not (company.invoicexpress_api_key and company.invoicexpress_account_name):
+        provider = self._get_provider("invoicexpress", company=journal.company_id)
+        if not (provider.invoicexpress_api_key and provider.invoicexpress_account_name):
             return False
         # Sale journals need the document type pick; bank journals only
         # issue payment receipts, which carry no such configuration.
@@ -215,8 +259,9 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
     def _auto_create_payment_receipts(self, journal):
         if self.code != "invoicexpress":
             return super()._auto_create_payment_receipts(journal)
-        # Automatic RG issuance is a per-company option.
-        return journal.company_id.invoicexpress_auto_receipt
+        # Automatic RG issuance is the automatic receipt policy.
+        provider = self._get_provider("invoicexpress", company=journal.company_id)
+        return provider.receipt_policy == "automatic"
 
     def _get_document_type(self, document):
         if self.code != "invoicexpress":
@@ -446,7 +491,13 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         provider = document.l10n_pt_doc_provider_id or (
             document._l10n_pt_registry_provider(remote_id=remote_id)
         )
-        if provider != self:
+        # Row identity carries no account semantics: documents keep
+        # pointing at the row that was current when they were issued,
+        # while companies may have moved to their own account rows
+        # since — the migration deliberately does not re-point them.
+        # What matters is the issuer's adapter; the fetch itself
+        # resolves the account through the document's company.
+        if provider.code != "invoicexpress":
             return
         return self._fetch_document_pdf(document.journal_id, remote_id)
 
@@ -634,10 +685,19 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         }
         if payment.memo or payment.payment_reference:
             partial_payment["note"] = payment.memo or payment.payment_reference
+        # Partial payments have no proprietary_uid idempotency like
+        # document issuance: a failure after the remote registration —
+        # a rollback, a crash, a restart — loses the local link while
+        # the receipt stands, and retrying hits a settled invoice. The
+        # key scoped to the payment/invoice pair makes any retry replay
+        # the original registration instead of duplicating or failing.
+        dbuuid = self.env["ir.config_parameter"].sudo().get_str("database.uuid")
+        idempotency_key = f"odoo-{dbuuid[:8]}-receipt-{payment.id}-{move.id}"
         response = self._call(
             journal,
             f"documents/{move.l10n_pt_doc_id}/partial_payments.json",
             "POST",
+            headers={"Idempotency-Key": idempotency_key},
             payload={"partial_payment": partial_payment},
         ).json()
         values = response.get("receipt") or {}

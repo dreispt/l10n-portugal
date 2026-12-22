@@ -21,10 +21,18 @@ class TestInvoiceXpress(common.TransactionCase):
 
         self.company = self.env.company
         pt_country = self.env.ref("base.pt")
+        self.provider = self.env["l10n_pt.fiscal.provider"].create(
+            {"name": "InvoiceXpress", "code": "invoicexpress"}
+        )
         self.company.write(
             {
                 "country_id": pt_country.id,
                 "account_fiscal_country_id": pt_country.id,
+                "invoicexpress_provider_id": self.provider.id,
+            }
+        )
+        self.provider.write(
+            {
                 "invoicexpress_account_name": "ACCOUNT",
                 "invoicexpress_api_key": "APIKEY",
             }
@@ -81,7 +89,7 @@ class TestInvoiceXpress(common.TransactionCase):
         )
 
     def test_010_get_config_and_base_url(self):
-        API = self.env["l10n_pt.fiscal.provider"]._get_provider("invoicexpress")
+        API = self.provider
         url = API._build_url(API._get_config(self.sale_journals[0]), "dummy.json")
         self.assertEqual(url, "https://ACCOUNT.app.invoicexpress.com/dummy.json")
 
@@ -107,7 +115,7 @@ class TestInvoiceXpress(common.TransactionCase):
         mock_request.side_effect = mock_request_side_effect
         tax = self._make_invoice_tax("IVA23", 23)
         invoice = self._make_invoice_with_taxes(tax, tax)
-        self.company.write(
+        self.provider.write(
             {
                 "invoicexpress_account_name": "SALES",
                 "invoicexpress_api_key": "SALES-KEY",
@@ -145,7 +153,7 @@ class TestInvoiceXpress(common.TransactionCase):
         """With the manual invoice PDF policy, posting issues the
         document without fetching its PDF; printing fetches it."""
         mock_request.side_effect = mock_request_side_effect
-        provider = self.env["l10n_pt.fiscal.provider"]._get_provider("invoicexpress")
+        provider = self.provider
         provider.invoice_policy = "manual"
         tax = self._make_invoice_tax("IVA23", 23)
         invoice = self._make_invoice_with_taxes(tax)
@@ -163,6 +171,73 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertFalse(pdf_calls())
         invoice.action_print_pdf()
         self.assertTrue(pdf_calls())
+
+    @patch("requests.request")
+    def test_pdf_fetch_survives_provider_row_migration(self, mock_request):
+        """A pre-migration document keeps pointing at the legacy shared
+        provider row after the company links its own account row:
+        printing still retrieves the certified PDF, because the account
+        is resolved through the company, never guessed from the row."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax)
+        with self._download_pdf():
+            invoice.action_post()
+        self.assertTrue(invoice.l10n_pt_doc_id)
+        # The migration does not re-point documents: simulate the
+        # divergent state by moving the document to a legacy row.
+        legacy = self.env["l10n_pt.fiscal.provider"].create(
+            {"name": "Legacy InvoiceXpress", "code": "invoicexpress"}
+        )
+        invoice.l10n_pt_doc_provider_id = legacy
+        invoice.invoice_pdf_report_id = False
+
+        with self._download_pdf():
+            invoice.action_print_pdf()
+
+        self.assertTrue(invoice.invoice_pdf_report_id)
+
+    @patch("requests.request")
+    def test_api_array_error_surfaces_the_provider_message(self, mock_request):
+        """InvoiceXpress answers some failures with a bare array of error
+        objects instead of the usual envelope — the receipts endpoint
+        does this. The user must read the provider's message, not a
+        server error."""
+
+        def side_effect(method, url, **kwargs):
+            if method == "POST" and "invoice_receipts" in url:
+                return mock_response(
+                    [{"error": "Sequence is invalid"}], status_code=422
+                )
+            return mock_request_side_effect(method, url, **kwargs)
+
+        mock_request.side_effect = side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax)
+
+        with self.assertRaises(UserError) as raised:
+            invoice.action_post()
+
+        self.assertIn("Sequence is invalid", str(raised.exception))
+
+    def test_issuance_policies_configured_in_settings(self):
+        """The accountant opens Invoicing settings to slow down receipt
+        issuance to manual: the Document Issuance dropdowns edit the provider
+        account record serving her company, and what is set there is what
+        the next settings visit shows."""
+        provider = self.provider
+        self.assertEqual(provider.receipt_policy, "automatic")
+
+        settings = self.env["res.config.settings"].create(
+            {"invoicexpress_receipt_policy": "manual"}
+        )
+        settings.execute()
+
+        self.assertEqual(provider.receipt_policy, "manual")
+        # Untouched policies keep their values rather than being blanked.
+        self.assertEqual(provider.invoice_policy, "automatic")
+        reloaded = self.env["res.config.settings"].create({})
+        self.assertEqual(reloaded.invoicexpress_receipt_policy, "manual")
 
     @patch("requests.request")
     def test_automatic_pdf_policy_fetches_at_posting(self, mock_request):
@@ -247,9 +322,7 @@ class TestInvoiceXpress(common.TransactionCase):
         mock_request.side_effect = mock_request_side_effect
         tax = self._make_invoice_tax("IVA23", 23)
         journal = self.sale_journals[0]
-        provider = self.env["l10n_pt.fiscal.provider"].search(
-            [("code", "=", "invoicexpress")], limit=1
-        )
+        provider = self.provider
         journal.write(
             {
                 "l10n_pt_doc_provider_id": provider.id,
@@ -398,9 +471,7 @@ class TestInvoiceXpress(common.TransactionCase):
         journal = origin.journal_id
         journal.write(
             {
-                "l10n_pt_doc_provider_id": self.env["l10n_pt.fiscal.provider"]
-                .search([("code", "=", "invoicexpress")], limit=1)
-                .id,
+                "l10n_pt_doc_provider_id": self.provider.id,
                 "invoicexpress_doc_type": "invoice_receipt",
             }
         )
@@ -433,12 +504,13 @@ class TestInvoiceXpress(common.TransactionCase):
 
     @patch("requests.request")
     def test_invoice_settles_on_payment(self, mock_request):
-        """A fully paid invoice marks the remote document as settled."""
+        """A fully paid FT invoice is not settled through a state change:
+        settlement belongs to the RG receipts liquidating its payments."""
         mock_request.side_effect = mock_request_side_effect
         tax = self._make_invoice_tax("IVA23", 23)
-        invoice = self._make_invoice_with_taxes(tax)
+        invoice = self._make_ft_invoice(tax)
         invoice.action_post()
-        mock_request.reset_mock()
+        self.assertEqual(invoice.l10n_pt_doc_type, "FT")
 
         wizard = (
             self.env["account.payment.register"]
@@ -452,13 +524,14 @@ class TestInvoiceXpress(common.TransactionCase):
         settle_calls = [
             call
             for call in mock_request.call_args_list
-            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
+            if call.args[0] == "PUT"
+            and "change-state.json" in call.args[1]
+            and json.loads(call.kwargs["data"]).get("invoice", {}).get("state")
+            == "settled"
         ]
-        self.assertEqual(len(settle_calls), 1)
-        self.assertEqual(
-            json.loads(settle_calls[0].kwargs["data"]),
-            {"invoice": {"state": "settled"}},
-        )
+        self.assertFalse(settle_calls)
+        # The money received is liquidated by the receipt instead.
+        self.assertTrue(self._receipt_calls(mock_request))
 
     @patch("requests.request")
     def test_cancel_issued_invoice_voids_remote_document(self, mock_request):
@@ -726,8 +799,8 @@ class TestInvoiceXpress(common.TransactionCase):
         """With automatic receipts off, paying an issued FT invoice
         reconciles normally without requesting an InvoiceXpress receipt."""
         mock_request.side_effect = mock_request_side_effect
-        self.assertTrue(self.company.invoicexpress_auto_receipt)
-        self.company.invoicexpress_auto_receipt = False
+        self.assertEqual(self.provider.receipt_policy, "automatic")
+        self.provider.receipt_policy = "manual"
         tax = self._make_invoice_tax("IVA23", 23)
         invoice = self._make_ft_invoice(tax)
         invoice.action_post()
@@ -792,6 +865,39 @@ class TestInvoiceXpress(common.TransactionCase):
             "partial_payment"
         ]
         self.assertEqual(payload["amount"], 1.0)
+        self.assertLess(payload["amount"], invoice.amount_total)
+
+    @patch("requests.request")
+    def test_payment_after_credit_note_receipts_only_the_paid_amount(self, mock_request):
+        """An advance credited by a credit note leaves only the open
+        balance to pay: the receipt covers the payment alone, not the
+        part the credit note already settled."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        credit_note = self._make_ft_invoice(tax)
+        credit_note.move_type = "out_refund"
+        # The credit covers only part of the invoice, leaving an open
+        # balance the customer still has to pay.
+        credit_note.invoice_line_ids.write({"quantity": 0.5})
+        credit_note.action_post()
+        receivable = lambda move: move.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+        (receivable(invoice) + receivable(credit_note)).reconcile()
+        invoice.invalidate_recordset()
+        open_amount = invoice.amount_total - credit_note.amount_total
+        self.assertEqual(invoice.amount_residual, open_amount)
+
+        payment = self._pay(invoice)
+        payment.invalidate_recordset()
+
+        self.assertTrue(payment.l10n_pt_doc_id)
+        payload = json.loads(self._receipt_calls(mock_request)[0].kwargs["data"])[
+            "partial_payment"
+        ]
+        self.assertEqual(payload["amount"], open_amount)
         self.assertLess(payload["amount"], invoice.amount_total)
 
     @patch("requests.request")
@@ -869,6 +975,35 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertIn(payment.state, ("paid", "reconciled"))
         self.assertFalse(payment.l10n_pt_doc_id)
         self.assertFalse(self._receipt_calls(mock_request))
+
+    @patch("requests.request")
+    def test_retried_receipt_issuance_recovers_original_receipt(self, mock_request):
+        """A receipt registration lost after the provider created it — a
+        rollback or crash — is recovered by retrying the issuance: the
+        provider replays the original receipt instead of minting a
+        duplicate or rejecting the payment on the settled invoice."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        payment = self._pay(invoice)
+        payment.invalidate_recordset()
+        original_doc_id = payment.l10n_pt_doc_id
+        self.assertTrue(original_doc_id)
+
+        # The rollback scenario: the remote receipt stands but every
+        # local trace of the registration is gone.
+        payment.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
+        self.env["l10n_pt.fiscal.document"].sudo().search(
+            [("related_ref", "=", f"account.payment,{payment.id}")]
+        ).unlink()
+        mock_request.reset_mock()
+
+        payment.action_l10n_pt_issue_receipt()
+        payment.invalidate_recordset()
+
+        self.assertEqual(payment.l10n_pt_doc_id, original_doc_id)
+        self.assertEqual(len(self._receipt_calls(mock_request)), 1)
 
     @patch("requests.request")
     def test_cancel_payment_voids_remote_receipt(self, mock_request):
@@ -1091,7 +1226,7 @@ class TestInvoiceXpress(common.TransactionCase):
     @patch("requests.request")
     def test_settings_test_connection_warns_without_credentials(self, mock_request):
         """Missing company credentials surface as a warning, not a call."""
-        self.company.write({"invoicexpress_api_key": False})
+        self.provider.write({"invoicexpress_api_key": False})
         settings = self.env["res.config.settings"].create({})
         action = settings.action_l10n_pt_invoicexpress_test_connection()
         self.assertEqual(action["params"]["type"], "warning")
@@ -1099,17 +1234,15 @@ class TestInvoiceXpress(common.TransactionCase):
 
     @patch("requests.request")
     def test_legacy_vat_moss_settles_on_its_remote_endpoint(self, mock_request):
-        """A migrated VAT MOSS document settles through vat_moss_* URLs."""
+        """A migrated VAT MOSS invoice follows the same receipt flow as any
+        invoice: no settle state change, its payments liquidate it through
+        RG receipts — the moss endpoints are a tax-reporting vocabulary,
+        not a different document kind."""
         mock_request.side_effect = mock_request_side_effect
         tax = self._make_invoice_tax("IVA23", 23)
-        invoice = self._make_invoice_with_taxes(tax)
+        invoice = self._make_ft_invoice(tax)
         invoice.action_post()
-        invoice.write(
-            {
-                "l10n_pt_doc_type": "FT",
-                "invoicexpress_remote_doc_type": "vat_moss_invoice",
-            }
-        )
+        invoice.write({"invoicexpress_remote_doc_type": "vat_moss_invoice"})
         mock_request.reset_mock()
 
         wizard = (
@@ -1119,21 +1252,23 @@ class TestInvoiceXpress(common.TransactionCase):
         )
         wizard.action_create_payments()
 
+        invoice.invalidate_recordset()
+        self.assertEqual(invoice.payment_state, "paid")
         settle_calls = [
             call
             for call in mock_request.call_args_list
-            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
+            if call.args[0] == "PUT"
+            and "change-state.json" in call.args[1]
+            and json.loads(call.kwargs["data"]).get("invoice", {}).get("state")
+            == "settled"
         ]
-        self.assertEqual(len(settle_calls), 1)
-        self.assertIn("/vat_moss_invoices/", settle_calls[0].args[1])
+        self.assertFalse(settle_calls)
+        self.assertTrue(self._receipt_calls(mock_request))
 
     def _make_invoice_with_taxes(
         self, *taxes, invoice_date=True, doc_type="invoice_receipt"
     ):
-        provider = self.env["l10n_pt.fiscal.provider"].search(
-            [("code", "=", "invoicexpress")], limit=1
-        )
-        self.assertTrue(provider)
+        provider = self.provider
         self.sale_journals.write(
             {
                 "l10n_pt_doc_provider_id": provider.id,
@@ -1198,11 +1333,19 @@ class TestInvoiceXpressLive(common.TransactionCase):
             )
         company = self.env.company
         pt_country = self.env.ref("base.pt")
+        provider = self.env["l10n_pt.fiscal.provider"].create(
+            {"name": "InvoiceXpress", "code": "invoicexpress"}
+        )
         company.write(
             {
                 "country_id": pt_country.id,
                 "account_fiscal_country_id": pt_country.id,
                 "vat": company_vat,
+                "invoicexpress_provider_id": provider.id,
+            }
+        )
+        provider.write(
+            {
                 "invoicexpress_account_name": account_name,
                 "invoicexpress_api_key": api_key,
             }
@@ -1214,7 +1357,6 @@ class TestInvoiceXpressLive(common.TransactionCase):
                 "company_id": company.id,
             }
         )
-        provider = self.env["l10n_pt.fiscal.provider"]._get_provider("invoicexpress")
         try:
             response = provider._call(journal, "taxes.json", raise_errors=False)
         except ValueError:
