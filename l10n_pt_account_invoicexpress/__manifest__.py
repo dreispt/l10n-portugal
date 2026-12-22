@@ -17,9 +17,12 @@
         "account_debit_note",
     ],
     "data": [
+        "security/ir.access.csv",
+        "wizard/l10n_pt_invoicexpress_recover_view.xml",
         "views/account_journal_view.xml",
         "views/account_tax_view.xml",
         "views/account_move_view.xml",
+        "views/account_payment_view.xml",
         "views/l10n_pt_fiscal_provider_view.xml",
         "views/res_config_settings_view.xml",
         "views/res_country_view.xml",

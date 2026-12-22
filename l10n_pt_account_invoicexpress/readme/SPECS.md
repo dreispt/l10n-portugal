@@ -231,6 +231,72 @@ derived from the invoice lines' taxes instead.
   (`_fetch_pdf_on_cancel`) and the annulled copy is retrieved by
   Print on demand.
 
+### Recovery of diverged documents
+
+- The remote document is the fiscal truth once final: whenever the
+  local registration is lost after the provider created or finalized
+  a document — a rollback, a crash, a restart — retrying must recover
+  the original remote document rather than mint a duplicate or wedge
+  on a provider rejection.
+- Receipt registrations carry an `Idempotency-Key` scoped to the
+  payment/invoice pair (`ODOO-RG-{dbuuid}-{payment}-{move}`); a
+  retried registration replays the original receipt, as documented
+  by the provider.
+- Invoice-type issuance finalization treats the provider's "already
+  final" rejection as a recovery signal: the document replayed through
+  the `proprietary_uid` is re-read and adopted as-is, unless it is
+  somehow still a draft, in which case the rejection stands.
+- Documents the automatic recovery cannot reach — pre-fix orphans,
+  documents issued directly in the provider backoffice — are adopted
+  through the **Recover Document** / **Recover Receipt** failover on
+  the invoice and payment forms. The user provides the provider
+  document number, numeric id or backoffice URL; the document is
+  validated before adoption and the recovery is logged in the
+  chatter.
+- Recovery validation refuses documents that are not the counterpart
+  of the Odoo record: lifecycle status must be final (not draft nor
+  cancelled), totals must match the Odoo document total — for
+  receipts, one of the payment's invoice allocations — and the client
+  VAT must match when both sides carry one. A mismatch means the
+  remote document is the wrong fiscal document and must be corrected
+  in the provider account instead.
+
+## Pending decisions
+
+### Compensated invoice portions never settle remotely
+
+*2026-12-22 — raised from staging evidence, awaiting a fiscal-domain
+decision.*
+
+When an invoice is partly paid through credit application — the
+downpayment flow: advance credit note (`NC` reversing the advance
+invoice) reconciled against the final invoice — only the new-money
+portion is receipted through `partial_payments`. The credit-covered
+remainder never reaches InvoiceXpress, so the invoice shows a permanent
+outstanding amount there (staging example: FT OSI-A/35, 19.68 total,
+7.87 covered by NC OSI-A/12, "Por pagar 7,87€" forever).
+
+The two honest outcomes, mutually exclusive because the provider's
+per-invoice payable model has no representation for cross-document
+compensation:
+
+- **Compensation receipts**: register the credit-covered portions as
+  partial payments too, with an explanatory note (e.g. "Compensado com
+  NC OSI-A/12") and an appropriate payment mechanism. The invoice
+  settles and each receipt is per-document truthful — compensation is
+  a legitimate form of debt extinction. Caveat: cumulative receipts
+  across documents double-count the compensated amount in transit
+  (7.87 advance + 7.87 final + 11.81 final = 26.55 for 19.68 actually
+  paid) — the same class of misrepresentation that removed the settle
+  feature, though explicit and documented this time.
+- **Leave outstanding**: total receipts exactly equal money received —
+  fiscally pure — but the invoice forever appears unpaid in the
+  provider's debt reports, aging and customer area.
+
+Open questions for the decision: how does the AT expect the compensated
+portion of an invoice to be receipted; does the compensation-note
+narrative make the double-counting acceptable in practice.
+
 ## Roadmap
 
 - Consider mapping eligible negative discount lines to InvoiceXpress's
@@ -259,3 +325,7 @@ derived from the invoice lines' taxes instead.
       sync, both enabled by default.
 - [x] Cover disabled receipt automation and omitted email/phone payloads
       with feature-level tests.
+- [ ] Implement document series synchronization and optional
+      per-document selection; see the
+      [document series spec](SPECS-document-series.md).
+- [ ] Rewrite the README user documentation in Portuguese.

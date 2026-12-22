@@ -8,16 +8,26 @@
             <field name="l10n_pt_doc_type" position="before">
                 <field name="invoicexpress_provider_code" invisible="1" />
             </field>
-            <xpath expr="//page[@name='l10n_pt_fiscal_document']" position="after">
-                <page
-                    name="invoicexpress"
-                    string="InvoiceXpress"
+            <!-- Provider details live inside the fiscal document page,
+                 not a pane of their own. -->
+            <xpath
+                expr="//group[@name='l10n_pt_fiscal_document_details']"
+                position="inside"
+            >
+                <field
+                    name="invoicexpress_tax_exemption"
                     invisible="invoicexpress_provider_code != 'invoicexpress'"
-                >
-                    <group>
-                        <field name="invoicexpress_tax_exemption" />
-                    </group>
-                </page>
+                />
+                <!-- Failover for documents issued remotely but never
+                     registered locally: adopts the provider document. -->
+                <button
+                    name="%(l10n_pt_invoicexpress_recover_action)d"
+                    type="action"
+                    string="Recover Document"
+                    class="btn-secondary"
+                    groups="account.group_account_invoice"
+                    invisible="invoicexpress_provider_code != 'invoicexpress' or l10n_pt_doc_id or state != 'posted'"
+                />
             </xpath>
         </field>
     </record>

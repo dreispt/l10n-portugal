@@ -411,14 +411,9 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
                     )
                 )
             permalink = values.get("permalink")
-        response1 = self._call(
-            document.journal_id,
-            f"{doctype}s/{remote_id}/change-state.json",
-            "PUT",
-            payload={"invoice": {"state": "finalized"}},
-            raise_errors=True,
-        ).json()
-        values1 = response1.get(doctype)
+        values1, permalink = self._finalize_invoicexpress_document(
+            document.journal_id, doctype, remote_id, permalink
+        )
         seqnum = values1 and values1.get("inverted_sequence_number")
         if not seqnum:
             raise exceptions.UserError(
@@ -438,6 +433,235 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         )
         if document.payment_reference == document.name:
             document.payment_reference = doc_number
+
+    def _finalize_invoicexpress_document(self, journal, doctype, remote_id, permalink):
+        """Finalize the remote document, returning its values and permalink.
+
+        A first issuance attempt may have finalized the document remotely
+        and then rolled back locally: the retried creation replays the
+        same document through the proprietary uid, but finalizing it again
+        is rejected. The desired end state is already reached remotely,
+        so the document is recovered as-is — unless it is somehow still a
+        draft, in which case the original rejection stands.
+        """
+        response = self._call(
+            journal,
+            f"{doctype}s/{remote_id}/change-state.json",
+            "PUT",
+            payload={"invoice": {"state": "finalized"}},
+            raise_errors=False,
+        )
+        if response.status_code == 200:
+            return response.json().get(doctype), permalink
+        if response.status_code == 422:
+            values = (
+                self._call(journal, f"{doctype}s/{remote_id}.json", "GET")
+                .json()
+                .get(doctype)
+            )
+            if values and values.get("status") not in (None, "draft"):
+                return values, permalink or values.get("permalink")
+        raise exceptions.UserError(
+            self.env._(
+                "InvoiceXpress error %(code)s finalizing the document: %(error)s",
+                code=response.status_code,
+                error=response.text,
+            )
+        )
+
+    # -- Recovery of diverged documents -----------------------------------
+
+    def _recover_document(self, document, reference):
+        """Adopt a remotely finalized invoice-type document lost locally.
+
+        Exception-case failover: issuance succeeded in InvoiceXpress but
+        the local registration is missing (a rollback, a crash, or the
+        document was issued directly in the backoffice). The remote
+        document is the fiscal truth once final, so it is adopted as-is
+        after validating it really is this document's counterpart.
+        """
+        document.ensure_one()
+        doc_type = document.l10n_pt_doc_type
+        doctype = INVOICEXPRESS_DOC_TYPES.get(doc_type)
+        if not doctype:
+            raise exceptions.UserError(
+                self.env._(
+                    "InvoiceXpress cannot recover %(type)s documents.",
+                    type=doc_type or "?",
+                )
+            )
+        values = self._find_remote_document(document.journal_id, doctype, reference)
+        self._check_recoverable_document(document, values)
+        seqnum = values.get("inverted_sequence_number")
+        prefix = DOC_TYPE_PREFIXES.get(doc_type)
+        doc_number = f"{prefix} {seqnum}" if prefix else seqnum
+        document.invoicexpress_draft_id = False
+        document._l10n_pt_store_document(
+            values["id"], doc_number, extra={"invoicexpress_remote_doc_type": doctype}
+        )
+        self._register_fiscal_document(
+            document, doc_type, values["id"], doc_number, values.get("permalink"), {}
+        )
+        document.message_post(
+            body=self.env._(
+                "InvoiceXpress document %(number)s recovered and adopted "
+                "from the provider account.",
+                number=doc_number,
+            )
+        )
+        return doc_number
+
+    def _recover_receipt(self, payment, reference):
+        """Adopt a remotely finalized receipt liquidating this payment.
+
+        Same failover shape as ``_recover_document`` for the receipt
+        flow: the remote receipt stands but the payment carries no
+        local link, and reissuing is rejected by the already settled
+        invoice. The receipt amount must match one of the payment's
+        invoice allocations — a mismatch means the remote receipt is
+        the wrong fiscal document and must be corrected there instead.
+        """
+        payment.ensure_one()
+        journal = payment._l10n_pt_fiscal_journal()
+        values = self._find_remote_document(journal, "receipt", reference)
+        status = values.get("status")
+        if status in (None, "draft", "canceled", "annulled"):
+            raise exceptions.UserError(
+                self.env._(
+                    "The remote receipt is not finalized (status: %(status)s) "
+                    "and cannot be recovered.",
+                    status=status or "unknown",
+                )
+            )
+        total = float(values.get("total") or 0.0)
+        allocations = set(payment._l10n_pt_receipt_lines().values())
+        allocations.add(payment.amount)
+        rounding = payment.currency_id.rounding or 0.01
+        if not any(abs(total - amount) < rounding for amount in allocations):
+            raise exceptions.UserError(
+                self.env._(
+                    "The remote receipt total %(total)s matches neither the "
+                    "payment amount nor any of its invoice allocations "
+                    "(%(amounts)s). The receipt cannot be adopted: correct "
+                    "it in InvoiceXpress instead.",
+                    total=total,
+                    amounts=", ".join(str(amount) for amount in sorted(allocations)),
+                )
+            )
+        seqnum = values.get("inverted_sequence_number")
+        doc_number = f"RG {seqnum}" if seqnum else False
+        payment._l10n_pt_store_document(values["id"], doc_number)
+        self._register_receipt_document(
+            payment, values["id"], doc_number, values.get("permalink"), total
+        )
+        payment.message_post(
+            body=self.env._(
+                "InvoiceXpress receipt %(number)s recovered and adopted "
+                "from the provider account.",
+                number=doc_number,
+            )
+        )
+        return doc_number
+
+    def _check_recoverable_document(self, document, values):
+        """Refuse to adopt a remote document that is not the counterpart
+        of the Odoo document: wrong lifecycle state, total or client."""
+        status = values.get("status")
+        if status in (None, "draft", "canceled", "annulled"):
+            raise exceptions.UserError(
+                self.env._(
+                    "The remote document is not finalized (status: %(status)s) "
+                    "and cannot be recovered.",
+                    status=status or "unknown",
+                )
+            )
+        total = float(values.get("total") or 0.0)
+        rounding = document.currency_id.rounding or 0.01
+        if abs(total - document.amount_total) >= rounding:
+            raise exceptions.UserError(
+                self.env._(
+                    "The remote document total %(total)s does not match the "
+                    "Odoo document total %(amount)s. Refusing to adopt it.",
+                    total=total,
+                    amount=document.amount_total,
+                )
+            )
+        remote_vat = "".join(
+            char
+            for char in str((values.get("client") or {}).get("fiscal_id") or "")
+            if char.isdigit()
+        )
+        local_vat = "".join(
+            char for char in str(document.partner_id.vat or "") if char.isdigit()
+        )
+        if remote_vat and local_vat and remote_vat != local_vat:
+            raise exceptions.UserError(
+                self.env._(
+                    "The remote document client VAT %(remote)s does not match "
+                    "the Odoo customer VAT %(local)s. Refusing to adopt it.",
+                    remote=remote_vat,
+                    local=local_vat,
+                )
+            )
+
+    def _find_remote_document(self, journal, doctype, reference):
+        """Locate a remote document by backoffice id/URL or sequence number.
+
+        Bare digits and backoffice URLs carry the numeric id directly;
+        anything else is treated as a sequence number (the document type
+        prefix, e.g. ``FT `` or ``RG ``, is stripped) and searched in the
+        corresponding endpoint family.
+        """
+        remote_id, sequence = self._parse_document_reference(reference)
+        if remote_id:
+            response = self._call(
+                journal, f"{doctype}s/{remote_id}.json", "GET", raise_errors=False
+            )
+            values = response.status_code == 200 and response.json().get(doctype)
+        else:
+            response = self._call(
+                journal, f"{doctype}s.json", "GET", params={"text": sequence}
+            )
+            candidates = [
+                values
+                for values in response.json().get(f"{doctype}s", [])
+                if values.get("inverted_sequence_number") == sequence
+            ]
+            values = None
+            if len(candidates) == 1:
+                detail = self._call(
+                    journal,
+                    f"{doctype}s/{candidates[0]['id']}.json",
+                    "GET",
+                    raise_errors=False,
+                )
+                if detail.status_code == 200:
+                    values = detail.json().get(doctype)
+        if not values:
+            raise exceptions.UserError(
+                self.env._(
+                    "No finalized InvoiceXpress document found for "
+                    "'%(reference)s'. Check the document number in the "
+                    "InvoiceXpress backoffice.",
+                    reference=reference,
+                )
+            )
+        return values
+
+    @staticmethod
+    def _parse_document_reference(reference):
+        """Split a user-provided reference into (remote id, sequence number)."""
+        ref = (reference or "").strip()
+        if ref.isdigit():
+            return int(ref), None
+        # Only real backoffice URLs carry the numeric id: sequence numbers
+        # like FT OSI-A/35 also end in digits and must not be misread.
+        if re.match(r"https?://", ref):
+            url_match = re.search(r"/(\d+)/?(?:\.json)?$", ref)
+            if url_match:
+                return int(url_match.group(1)), None
+        sequence = re.sub(r"^(FT|FR|FS|NC|ND|RG)\s+", "", ref).strip()
+        return None, sequence
 
     def _register_fiscal_document(
         self, document, doc_type, remote_id, number, permalink, payload

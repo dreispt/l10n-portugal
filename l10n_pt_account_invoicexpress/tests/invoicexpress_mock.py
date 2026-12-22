@@ -34,6 +34,36 @@ PDF_URL = "https://invoicexpress-documents-pdfs.s3.eu-west-1.amazonaws.com/docum
 _RECEIPT_SEQ = [0]
 _RECEIPT_KEYS = {}
 
+# Finalized documents per (wrapper key, remote id), emulating the service:
+# change-state on an already final document is rejected with a 422.
+_FINALIZED_DOCS = {}
+
+# Documents created through the API, carrying what the service would know
+# about them: sequence number, total, client and lifecycle status. Detail
+# reads and list searches answer from here.
+_DOCUMENTS = {}
+
+
+def _store_document(key, remote_id, seq, payload, status="draft"):
+    items = payload.get("items") or []
+    total = 0.0
+    for item in items:
+        price = float(item.get("unit_price") or 0.0) * float(
+            item.get("quantity") or 0.0
+        )
+        price *= 1 - float(item.get("discount") or 0.0) / 100
+        tax = item.get("tax") or {}
+        price *= 1 + float(tax.get("value") or 0.0) / 100
+        total += price
+    _DOCUMENTS[(key, remote_id)] = {
+        "id": remote_id,
+        "inverted_sequence_number": seq,
+        "status": status,
+        "total": round(total, 2),
+        "client": payload.get("client") or {},
+        "permalink": "https://web.invoicexpress.com/documents/token",
+    }
+
 
 def mock_request_side_effect(method, url, **kwargs):
     """
@@ -66,32 +96,111 @@ def mock_request_side_effect(method, url, **kwargs):
             return mock_response(_RECEIPT_KEYS[key], status_code=201)
         _RECEIPT_SEQ[0] += 1
         doc_id = int(url.split("documents/")[1].split("/")[0])
+        receipt_id = 20000000 + _RECEIPT_SEQ[0]
+        seq = f"MYSEQ/{doc_id % 1000}"
         payload = {
             "receipt": {
-                "id": 20000000 + _RECEIPT_SEQ[0],
-                "inverted_sequence_number": f"MYSEQ/{doc_id % 1000}",
+                "id": receipt_id,
+                "inverted_sequence_number": seq,
                 "permalink": "https://web.invoicexpress.com/documents/receipt-token",
             }
         }
+        sent = json.loads(kwargs.get("data") or "{}")
+        amount = float((sent.get("partial_payment") or {}).get("amount") or 0.0)
+        _DOCUMENTS[("receipt", receipt_id)] = {
+            "id": receipt_id,
+            "inverted_sequence_number": seq,
+            "status": "final",
+            "total": amount,
+            "permalink": "https://web.invoicexpress.com/documents/receipt-token",
+        }
+        _FINALIZED_DOCS[("receipt", receipt_id)] = True
         if key:
             _RECEIPT_KEYS[key] = payload
         return mock_response(payload, status_code=201)
     if method == "POST" or (method == "PUT" and "change-state.json" in url):
         return _document_response(method, url, kwargs)
+    if method == "GET" and ".json" in url and "change-state" not in url:
+        document = _document_get(url)
+        if document is not None:
+            return document
+        listing = _document_list(url)
+        if listing is not None:
+            return listing
     return mock_response({}, status_code=200)
+
+
+def _document_get(url):
+    """GET reads of documents answer what the service would know: the
+    stored creation data plus the lifecycle state the mock has seen."""
+    for fragment, key, _doc_id, _seq in _DOC_TYPES:
+        if f"{fragment}/" in url:
+            remote_id = int(url.split(f"{fragment}/")[1].split(".json")[0])
+            # Unknown ids answer 404, like the service: the recovery of a
+            # mistyped or nonexistent reference depends on it.
+            if (key, remote_id) not in _DOCUMENTS:
+                return mock_response({"error": "Not Found"}, status_code=404)
+            values = dict(_DOCUMENTS[(key, remote_id)])
+            values["status"] = (
+                "final"
+                if (key, remote_id) in _FINALIZED_DOCS
+                else values.get("status", "draft")
+            )
+            return mock_response({key: values}, status_code=200)
+    return None
+
+
+def _document_list(url):
+    """List endpoints return every document the mock created in their
+    family; callers filter, like the recovery search does."""
+    for fragment, key, _doc_id, _seq in _DOC_TYPES:
+        if f"{fragment}.json" in url:
+            documents = [
+                values
+                for (doc_key, _id), values in _DOCUMENTS.items()
+                if doc_key == key
+            ]
+            return mock_response({f"{key}s": documents}, status_code=200)
+    return None
 
 
 def _document_response(method, url, kwargs):
     """Document creation and change-state responses share the same shape:
     the wrapper key and sequence number of the document type in the URL.
     Created documents derive their id from the request's proprietary_uid,
-    so two documents never share a remote id."""
+    so two documents never share a remote id. Change-state finalization
+    is rejected once the document is already final, like the service."""
     for fragment, key, doc_id, seq in _DOC_TYPES:
         if fragment in url:
             if method == "POST":
-                uid = json.loads(kwargs.get("data") or "{}").get("proprietary_uid", "")
+                payload = json.loads(kwargs.get("data") or "{}")
+                uid = payload.get("proprietary_uid", "")
                 if uid.startswith("ODOO-") and uid[5:].isdigit():
                     doc_id = 10000000 + int(uid[5:])
+                content = (
+                    payload.get(key) if isinstance(payload.get(key), dict) else payload
+                )
+                _store_document(key, doc_id, seq, content)
+            elif "change-state.json" in url:
+                doc_id = int(url.split(f"{fragment}/")[1].split("/")[0])
+                change = json.loads(kwargs.get("data") or "{}")
+                state = next(iter(change.values()), {}).get("state") if change else None
+                if state == "finalized":
+                    if (key, doc_id) in _FINALIZED_DOCS:
+                        return mock_response(
+                            {
+                                "errors": [
+                                    (
+                                        "Change event error - cannot change a"
+                                        " Invoice in status 'sent' to 'finalized'"
+                                    )
+                                ]
+                            },
+                            status_code=422,
+                        )
+                    _FINALIZED_DOCS[(key, doc_id)] = True
+                    if (key, doc_id) in _DOCUMENTS:
+                        _DOCUMENTS[(key, doc_id)]["status"] = "final"
             values = {"id": doc_id, "inverted_sequence_number": seq}
             if key == "receipt" and method == "PUT":
                 values["status"] = "canceled"
