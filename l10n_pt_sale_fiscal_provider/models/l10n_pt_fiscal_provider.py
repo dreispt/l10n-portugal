@@ -4,11 +4,30 @@
 import hashlib
 import json
 
-from odoo import exceptions, models
+from odoo import api, exceptions, fields, models
 
 
 class L10nPtFiscalProvider(models.Model):
     _inherit = "l10n_pt.fiscal.provider"
+
+    # The quotation document family is owned by the sale module; the
+    # account families live in l10n_pt_account_fiscal_provider.
+    quotation_policy = fields.Selection(
+        selection="_get_quotation_policy_selection",
+        string="Quotations",
+        default="manual",
+        required=True,
+        help="Manual: printing or sending requires a current explicitly "
+        "issued document. On Print: printing or sending issues the document "
+        "best-effort and fetches the PDF in the same go.",
+    )
+
+    @api.model
+    def _get_quotation_policy_selection(self):
+        return [
+            ("manual", self.env._("Manual")),
+            ("on_print", self.env._("On Print")),
+        ]
 
     def _get_sale_document_type(self, order, report_name):
         """Return the fiscal document type a printed sale report represents.
