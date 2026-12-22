@@ -20,8 +20,12 @@ class ResPartner(models.Model):
         help="Deprecated: will be removed in future versions",
     )
 
-    def _prepare_invoicexpress_vals(self):
+    def _prepare_invoicexpress_vals(self, company=None):
         self.ensure_one()
+        # The document's company decides the sync options, since it
+        # selects the InvoiceXpress account; the environment company is
+        # only the fallback for document-less calls.
+        company = company or self.env.company
         vals = {
             "name": self.name,
             "code": self.invoicexpress_code,
@@ -32,7 +36,8 @@ class ResPartner(models.Model):
             "fiscal_id": self.vat,
             "website": self.website,
         }
-        if self.env.company.invoicexpress_sync_contact_details:
+        provider = company.invoicexpress_provider_id
+        if provider.invoicexpress_sync_contact_details:
             vals.update({"email": self.email, "phone": self.phone})
         # InvoiceXpress document language (pt, es or en)
         # Outside PT and ES use english
@@ -58,16 +63,16 @@ class ResPartner(models.Model):
             self._check_vat_number(
                 vat_prefix or self.country_id.code.lower(), vat_number
             )
-        InvoiceXpress = self.env["l10n_pt.fiscal.provider"]._get_provider(
-            "invoicexpress"
-        )
         company = journal.company_id
+        InvoiceXpress = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress", company=company
+        )
         partner = self.with_company(company)
         doctype = "client"
 
         if not partner.invoicexpress_code:
             partner.invoicexpress_code = f"ODOO-{partner.ref or partner.id}"
-        vals = partner._prepare_invoicexpress_vals()
+        vals = partner._prepare_invoicexpress_vals(company=company)
 
         # Find existing client by code
         response = InvoiceXpress._call(

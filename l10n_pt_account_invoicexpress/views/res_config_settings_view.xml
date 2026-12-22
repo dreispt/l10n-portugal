@@ -15,43 +15,62 @@
                 position="after"
             >
                 <setting
-                    id="l10n_pt_invoicexpress_api"
-                    string="InvoiceXpress API"
-                    help="Credentials of the InvoiceXpress account used to issue certified documents."
+                    id="l10n_pt_invoicexpress_doc_issuance"
+                    string="Document Issuance"
+                    help="The InvoiceXpress account certifying this company's documents, and how eagerly they and their PDFs are generated."
                 >
                     <div class="content-group">
                         <div class="row mt16">
-                            <label
-                                for="invoicexpress_account_name"
-                                string="Account Name"
+                            <label for="invoicexpress_provider_id" string="Provider" />
+                            <field
+                                name="invoicexpress_provider_id"
+                                context="{'default_code': 'invoicexpress'}"
                             />
-                            <field name="invoicexpress_account_name" />
                         </div>
-                        <div class="row">
-                            <label for="invoicexpress_api_key" string="API Key" />
-                            <field name="invoicexpress_api_key" password="True" />
+                        <div class="text-muted mb-2">
+                            The InvoiceXpress account serving this company.
+                            Create one here for a new company, then open it to
+                            enter the account credentials.
                         </div>
-                        <div class="row">
-                            <label
-                                for="invoicexpress_auto_receipt"
-                                string="Automatic Receipts"
-                            />
-                            <field name="invoicexpress_auto_receipt" />
-                        </div>
-                        <div class="row">
+                        <div class="row" invisible="not invoicexpress_provider_id">
                             <label
                                 for="invoicexpress_sync_contact_details"
                                 string="Sync Email and Phone"
                             />
                             <field name="invoicexpress_sync_contact_details" />
                         </div>
-                        <div class="row">
+                        <div class="row" invisible="not invoicexpress_provider_id">
                             <button
                                 name="action_l10n_pt_invoicexpress_test_connection"
                                 type="object"
                                 string="Test Connection"
                                 class="btn-link"
                             />
+                        </div>
+                        <div class="row" invisible="not invoicexpress_provider_id">
+                            <label
+                                for="invoicexpress_invoice_policy"
+                                string="Invoices PDF"
+                            />
+                            <field name="invoicexpress_invoice_policy" />
+                        </div>
+                        <div class="text-muted mb-2">
+                            Invoices are always issued at posting. Automatic polls
+                            the certified PDF right away; Manual fetches it only
+                            on print demand, keeping posting fast.
+                        </div>
+                        <div class="row" invisible="not invoicexpress_provider_id">
+                            <label
+                                for="invoicexpress_receipt_policy"
+                                string="Receipts"
+                            />
+                            <field name="invoicexpress_receipt_policy" />
+                        </div>
+                        <div class="text-muted mb-2">
+                            Automatic issues at posting or reconciliation. On
+                            Print issues when the receipt is printed. Manual
+                            requires the Issue Receipt button and blocks
+                            printing until then.
                         </div>
                     </div>
                 </setting>

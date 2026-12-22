@@ -22,14 +22,22 @@ class TestResPartnerInvoiceXpress(common.TransactionCase):
     def test_contact_detail_sync_can_be_disabled(self):
         """Customer email and phone only sync while contact detail sync is on."""
         company = self.env.company
+        provider = self.env["l10n_pt.fiscal.provider"].create(
+            {"name": "InvoiceXpress", "code": "invoicexpress"}
+        )
         company.write(
             {
-                "invoicexpress_account_name": "ACCOUNT",
-                "invoicexpress_api_key": "APIKEY",
+                "invoicexpress_provider_id": provider.id,
                 "account_fiscal_country_id": self.env.ref("base.pt").id,
             }
         )
-        self.assertTrue(company.invoicexpress_sync_contact_details)
+        provider.write(
+            {
+                "invoicexpress_account_name": "ACCOUNT",
+                "invoicexpress_api_key": "APIKEY",
+            }
+        )
+        self.assertTrue(provider.invoicexpress_sync_contact_details)
         journal = self.env["account.journal"].create(
             {
                 "name": "Sales",
@@ -52,7 +60,7 @@ class TestResPartnerInvoiceXpress(common.TransactionCase):
             side_effect=_mock_set_invoicexpress_contact_request,
         ) as mock_request:
             partner.set_invoicexpress_contact(journal=journal)
-            company.invoicexpress_sync_contact_details = False
+            provider.invoicexpress_sync_contact_details = False
             partner.set_invoicexpress_contact(journal=journal)
 
         payloads = [
@@ -71,12 +79,19 @@ class TestResPartnerInvoiceXpress(common.TransactionCase):
     def test_set_invoicexpress_contact_is_company_dependent(self):
         """set_invoicexpress_contact writes the code only for the requested company."""
         main_company = self.env.company
+        other_provider = self.env["l10n_pt.fiscal.provider"].create(
+            {
+                "name": "InvoiceXpress Other",
+                "code": "invoicexpress",
+                "invoicexpress_account_name": "ACCOUNT",
+                "invoicexpress_api_key": "APIKEY",
+            }
+        )
         other_company = self.env["res.company"].create(
             {
                 "name": "Other Company",
                 "country_id": self.env.ref("base.pt").id,
-                "invoicexpress_account_name": "ACCOUNT",
-                "invoicexpress_api_key": "APIKEY",
+                "invoicexpress_provider_id": other_provider.id,
             }
         )
         journal = self.env["account.journal"].create(

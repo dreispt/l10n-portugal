@@ -329,6 +329,19 @@ class AccountMove(models.Model):
         self.ensure_one()
         if not self.l10n_pt_doc_id:
             return
+        # Sale invoices must not settle through this state change, because
+        # the provider mints its own full-amount receipt on settlement,
+        # blind to credit notes and advances: receiptable invoices (FT/ND)
+        # are liquidated by the RG receipts issued for their payments, and
+        # FR/FS are born settled at issuance. Firing here would both block
+        # the receipt flow and double-receipt whatever credit notes already
+        # covered. The state change is kept only for credit notes, which
+        # the receipt flow does not cover. VAT MOSS invoices follow the
+        # same rule: their remote endpoint family is a tax-reporting
+        # vocabulary, not a different document kind.
+        receipt_types = self.env["account.payment"]._l10n_pt_receipt_doc_types
+        if self.l10n_pt_doc_type in receipt_types + ("FR", "FS"):
+            return
         provider = self._l10n_pt_provider()
         if provider is not None and provider.code == "invoicexpress":
             provider._settle_document(self)
