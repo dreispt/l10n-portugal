@@ -40,16 +40,21 @@ class TestSaleInvoiceXpress(TransactionCase):
         super().setUpClass()
         company = cls.env.company
         portugal = cls.env.ref("base.pt")
-        cls.provider = cls.env["l10n_pt.fiscal.provider"].search(
-            [("code", "=", "invoicexpress")]
+        cls.provider = cls.env["l10n_pt.fiscal.provider"].create(
+            {"name": "InvoiceXpress", "code": "invoicexpress"}
         )
         company.write(
             {
                 "country_id": portugal.id,
                 "account_fiscal_country_id": portugal.id,
+                "invoicexpress_provider_id": cls.provider.id,
+                "l10n_pt_sale_provider_id": cls.provider.id,
+            }
+        )
+        cls.provider.write(
+            {
                 "invoicexpress_account_name": "sales-test",
                 "invoicexpress_api_key": "fixture-key",
-                "l10n_pt_sale_provider_id": cls.provider.id,
             }
         )
         cls.partner, cls.invoice_address = cls.env["res.partner"].create(
@@ -312,7 +317,7 @@ class TestSaleInvoiceXpress(TransactionCase):
         wizard = self.env["l10n_pt.sale.fiscal.cancel"].create(
             {"fiscal_document_id": document.id, "reason": "Customer withdrew the quote"}
         )
-        order.company_id.invoicexpress_account_name = "different-sales-test"
+        self.provider.invoicexpress_account_name = "different-sales-test"
         request.reset_mock()
 
         with self.assertRaises(UserError):
@@ -405,7 +410,7 @@ class TestSaleInvoiceXpress(TransactionCase):
         reference = post_body["quote"]["reference"]
         self.assertTrue(reference)
         self.assertIn(reference, message)
-        self.assertIn(order.company_id.invoicexpress_account_name, message)
+        self.assertIn(self.provider.invoicexpress_account_name, message)
         self.assertRegex(message, r"(?i)\b(?:check|verify|reconcile|review)\b")
         self.assertNotIn(wire_error, message)
         self.assertNotIn("do-not-display", message)

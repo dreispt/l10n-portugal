@@ -46,10 +46,11 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
         if self.code != "invoicexpress" or order._name != "sale.order":
             return super()._is_available(order)
         company = order.company_id.sudo()
+        provider = self._get_provider("invoicexpress", company=order.company_id)
         return bool(
             company.account_fiscal_country_id.code == "PT"
-            and company.invoicexpress_account_name
-            and company.invoicexpress_api_key
+            and provider.invoicexpress_account_name
+            and provider.invoicexpress_api_key
         )
 
     def _get_sale_document_types(self, order):
@@ -393,7 +394,9 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
         )
         client = {
             key: value
-            for key, value in partner._prepare_invoicexpress_vals().items()
+            for key, value in partner._prepare_invoicexpress_vals(
+                company=order.company_id
+            ).items()
             if key in ESTIMATE_CLIENT_FIELDS
         }
         client["code"] = f"Odoo-{db_identifier}-{partner.id}"
