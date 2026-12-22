@@ -32,13 +32,12 @@ class L10nPtFiscalProvider(models.Model):
     )
     active = fields.Boolean(default=True)
     # Document generation eagerness, one policy per document family.
-    # Each value encodes both the issuance timing and the PDF fetch
-    # behavior; see readme/SPECS.md "Issuance and PDF-fetch eagerness".
+    # The account families live here; stock and sale add their own
+    # (guide_policy, quotation_policy) in their modules. Each value
+    # encodes both the issuance timing and the PDF fetch behavior;
+    # see readme/SPECS.md "Issuance and PDF-fetch eagerness".
     invoice_policy = fields.Selection(
-        selection=[
-            ("automatic", "Automatic"),
-            ("manual", "Manual"),
-        ],
+        selection="_get_invoice_policy_selection",
         string="Invoices PDF",
         default="automatic",
         required=True,
@@ -48,11 +47,7 @@ class L10nPtFiscalProvider(models.Model):
         "through the explicit retry, keeping posting fast.",
     )
     receipt_policy = fields.Selection(
-        selection=[
-            ("automatic", "Automatic"),
-            ("on_print", "On Print"),
-            ("manual", "Manual"),
-        ],
+        selection="_get_receipt_policy_selection",
         string="Receipts",
         default="automatic",
         required=True,
@@ -61,32 +56,24 @@ class L10nPtFiscalProvider(models.Model):
         "receipt issues it best-effort. Manual: receipts are only issued "
         "through the explicit action and printing is blocked until then.",
     )
-    guide_policy = fields.Selection(
-        selection=[
-            ("automatic", "Automatic"),
-            ("on_print", "On Print"),
-            ("manual", "Manual"),
-        ],
-        string="Guides",
-        default="automatic",
-        required=True,
-        help="Automatic: issue at picking validation, blocking on failure, "
-        "and poll the PDF. On Print: printing the delivery slip issues the "
-        "guide best-effort. Manual: guides are only issued through the "
-        "explicit action and printing is blocked until then.",
-    )
-    quotation_policy = fields.Selection(
-        selection=[
-            ("manual", "Manual"),
-            ("on_print", "On Print"),
-        ],
-        string="Quotations",
-        default="manual",
-        required=True,
-        help="Manual: printing or sending requires a current explicitly "
-        "issued document. On Print: printing or sending issues the document "
-        "best-effort and fetches the PDF in the same go.",
-    )
+
+    # The selection lists are methods so every consumer — settings
+    # screens, other adapters — borrows the single source of truth.
+    @api.model
+    def _get_invoice_policy_selection(self):
+        return [
+            ("automatic", self.env._("Automatic")),
+            ("manual", self.env._("Manual")),
+        ]
+
+    @api.model
+    def _get_receipt_policy_selection(self):
+        return [
+            ("automatic", self.env._("Automatic")),
+            ("on_print", self.env._("On Print")),
+            ("manual", self.env._("Manual")),
+        ]
+
     # Common ``account.move`` ``move_type`` → AT document type mapping
     # shared by adapters; ``_get_document_type`` implementations return
     # the subset they support, or override entirely for other source
@@ -95,9 +82,6 @@ class L10nPtFiscalProvider(models.Model):
         "out_invoice": "FT",
         "out_refund": "NC",
     }
-    _unique_code = models.Constraint(
-        "UNIQUE(code)", "A legal document provider code must be unique."
-    )
 
     @api.model
     def _provider_codes(self):
@@ -132,8 +116,16 @@ class L10nPtFiscalProvider(models.Model):
         )
 
     @api.model
-    def _get_provider(self, code):
-        """Return the registry row for ``code``, archived rows included."""
+    def _get_provider(self, code, company=None):
+        """Return the registry row for ``code``, archived rows included.
+
+        ``company`` scopes the lookup for adapters with per-company
+        account rows: the base registry is a singleton per code and
+        ignores it, but adapters whose rows are account instances —
+        InvoiceXpress links one row per company — override this to
+        resolve the row actually serving that company instead of an
+        arbitrary one.
+        """
         return (
             self.sudo()
             .with_context(active_test=False)

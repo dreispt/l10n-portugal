@@ -472,8 +472,9 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
             [f"{self._name},{self.id}"],
             remote_id=str(remote_id) if remote_id else None,
         )
+        company = self.company_id
         for code in dict.fromkeys(documents.mapped("provider")):
-            provider = Provider._get_provider(code)
+            provider = Provider._get_provider(code, company=company)
             if provider and provider.code in provider._provider_codes():
                 return provider
         return None

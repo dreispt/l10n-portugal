@@ -413,11 +413,14 @@ documents to an external service.</p>
 when there is one. A standalone payment (no linked invoice) falls back
 to its own journal, so a bank or cash journal also needs a provider
 configured for its receipts to be issued.</p>
-<p>Document generation eagerness is configured per provider in
-**Accounting</p>
-<blockquote>
-Reporting &gt; Fiscal Providers** (visible in debug mode). Each
-document family has its own policy:</blockquote>
+<p>Document generation eagerness is configured per provider. The everyday
+surface is the provider’s section in the invoicing settings — e.g.
+<strong>Invoicing &gt; Configuration &gt; Settings</strong>, <em>Document Issuance</em> for
+InvoiceXpress — where the company’s provider record is picked or created
+and its policies edited. The same values can be edited directly on the
+provider record in <strong>Accounting &gt; Reporting &gt; Fiscal Providers</strong> (debug
+mode), which is also where adapters without a settings surface are
+configured. Each document family has its own policy:</p>
 <ul class="simple">
 <li><strong>Invoices PDF</strong>: issuance is always automatic and blocking at
 posting; the policy only chooses when the certified PDF is fetched —
