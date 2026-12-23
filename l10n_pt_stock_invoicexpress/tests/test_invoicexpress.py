@@ -330,6 +330,26 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         self.assertEqual(items[0]["quantity"], 2.0)
         self.assertIn("(PACK-1)", items[0]["description"])
 
+    @patch("requests.request")
+    def test_180_transport_items_include_lot_numbers(self, mock_request):
+        """A customer shipping tracked products expects the lot numbers
+        on the guide lines, so the receiver can check them against the
+        physical goods."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product()
+        product.tracking = "lot"
+        lot = self.env["stock.lot"].create({"name": "LOT-1", "product_id": product.id})
+        self.env["stock.quant"]._update_available_quantity(
+            product, self.warehouse.lot_stock_id, 1, lot_id=lot
+        )
+        picking = self._create_picking(product)
+
+        picking.button_validate()
+
+        items = self._transport_payload(mock_request)["items"]
+        self.assertEqual(len(items), 1)
+        self.assertIn("(Lot: LOT-1)", items[0]["description"])
+
     def _transport_payload(self, mock_request):
         call = next(
             call

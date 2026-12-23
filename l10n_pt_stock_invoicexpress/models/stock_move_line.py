@@ -25,10 +25,12 @@ class StockMoveLine(models.Model):
         include_uom = self.picking_id.picking_type_id.invoicexpress_include_uom
         uom_name = f", {self.uom_id.name}" if include_uom else ""
         package = f"({self.result_package_id.name})" if self.result_package_id else ""
+        lot_number = self.lot_id.name or self.lot_name
+        lot = f"(Lot: {lot_number})" if lot_number else ""
         return {
             "name": name,
             "description": " ".join(
-                part for part in (description, uom_name, package) if part
+                part for part in (description, uom_name, lot, package) if part
             ),
             "unit_price": 0.0,
             "quantity": self.quantity_product_uom,
