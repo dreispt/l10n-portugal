@@ -10,5 +10,12 @@ with this addon.
 
 Odoo records the issuing InvoiceXpress account on each new Sales fiscal
 document. If you switch accounts, configure the original account before
-annulling one of its documents or requesting its PDF again. Odoo cannot
+cancelling one of its documents or requesting its PDF again. Odoo cannot
 perform these operations on documents whose issuing account is unknown.
+
+### On-demand sandbox test
+
+Use the sandbox credentials documented by `l10n_pt_account_invoicexpress` and
+select `--test-tags invoicexpress_live_sandbox/l10n_pt_sale_invoicexpress`.
+The test issues a pro forma on the sandbox's default sequence, verifies its
+PDF, then cancels it without canceling the Odoo order.

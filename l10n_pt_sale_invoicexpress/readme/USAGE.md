@@ -22,7 +22,7 @@ in InvoiceXpress before issuing again.
 Open the issued document from Fiscal Documents. If the fiscal PDF is still
 being generated, use **Retry Fiscal PDF** later or open the InvoiceXpress
 preview link when one is available. Odoo does not use the ordinary quotation
-as a substitute. To annul a fiscal document, select it and enter a reason;
+as a substitute. To cancel a fiscal document, select it and enter a reason;
 this does not cancel the sale.
 
 If Odoo cannot confirm issuance, check the reference or the known document ID

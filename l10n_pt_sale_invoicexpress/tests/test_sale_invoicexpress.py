@@ -2,7 +2,6 @@
 
 import json
 import re
-import sys
 from functools import partial
 from io import BytesIO
 from unittest.mock import Mock, patch
@@ -14,6 +13,10 @@ from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 from odoo.tools.pdf import PdfFileWriter
+
+from odoo.addons.l10n_pt_sale_fiscal_provider.tests.common import (
+    SaleFiscalWorkflow,
+)
 
 API_HOST = "sales-test.app.invoicexpress.com"
 PREVIEW_URL = "https://web.invoicexpress.com/documents/estimate-token"
@@ -27,13 +30,10 @@ CLIENT_VAT = "PT501442510"
 
 @tagged("post_install", "-at_install")
 @patch("requests.request")
-class TestSaleInvoiceXpress(TransactionCase):
+class TestSaleInvoiceXpress(SaleFiscalWorkflow, TransactionCase):
     def setUp(self):
         super().setUp()
-        provider_module = sys.modules[
-            "odoo.addons.l10n_pt_sale_invoicexpress.models.fiscal_provider"
-        ]
-        self.enterContext(patch.object(provider_module, "_PDF_RETRY_DELAY", 0))
+        self.env = self.env(context=dict(self.env.context, l10n_pt_pdf_retry_delay=0))
 
     @classmethod
     def setUpClass(cls):
@@ -95,6 +95,27 @@ class TestSaleInvoiceXpress(TransactionCase):
             }
         )
         cls.documents = cls.env["l10n_pt.fiscal.document"]
+
+    def test_workflow_issue_and_cancel_proforma(self, request):
+        """Cancelling the pro forma forwards the reason without cancelling the sale."""
+        order = self._order()
+        request.side_effect = partial(self._respond, draft_total=order.amount_total)
+        self._check_proforma_workflow(order, self.provider)
+        self.assertEqual(
+            self._estimate_changes(request)[2:],
+            [
+                (
+                    "PUT",
+                    "/proformas/43/change-state.json",
+                    {
+                        "proforma": {
+                            "state": "canceled",
+                            "message": "Customer requested different terms",
+                        }
+                    },
+                )
+            ],
+        )
 
     def test_issue_quote_and_proforma(self, request):
         """One sale can issue OR and PF via their distinct v2 estimate endpoints."""
@@ -158,13 +179,15 @@ class TestSaleInvoiceXpress(TransactionCase):
                 self.assertAlmostEqual(float(item["unit_price"]), 100.0, places=2)
 
                 document = self._registered_document(order, doc_type)
-                self.assertEqual(document.related_ref, order)
+                self.assertEqual(
+                    document.action_open_related_document()["res_id"], order.id
+                )
                 self.assertEqual(document.provider, "invoicexpress")
                 self.assertEqual(document.document_kind, "commercial")
                 self.assertEqual(document.state, "done")
-                self.assertEqual(document.remote_id, str(remote_id))
+                self.assertEqual(document.doc_remote_id, str(remote_id))
                 self.assertIn(f"TEST/{remote_id}", document.name)
-                self.assertEqual(document.referencia_externa, reference)
+                self.assertEqual(document.external_reference, reference)
                 self.assertEqual(document.preview_url, PREVIEW_URL)
         # OR and PF of one order share the business reference.
         self.assertEqual(len(references), 1)
@@ -185,8 +208,8 @@ class TestSaleInvoiceXpress(TransactionCase):
         documents = self._registered_document(order, "OR").sorted("id")
         self.assertEqual(len(documents), 2)
         self.assertNotEqual(documents[0].payload_hash, documents[1].payload_hash)
-        self.assertTrue(documents[0].referencia_externa.endswith("CUST-PO-1"))
-        self.assertTrue(documents[1].referencia_externa.endswith("CUST-PO-2"))
+        self.assertTrue(documents[0].external_reference.endswith("CUST-PO-1"))
+        self.assertTrue(documents[1].external_reference.endswith("CUST-PO-2"))
 
     def test_draft_total_mismatch_prevents_finalization(self, request):
         """A draft with the wrong total is reported, not finalized or registered."""
@@ -199,7 +222,9 @@ class TestSaleInvoiceXpress(TransactionCase):
         changes = self._estimate_changes(request)
         self.assertEqual([change[:2] for change in changes], [("POST", "/quotes.json")])
         self.assertFalse(
-            self.documents.search([("related_ref", "=", f"sale.order,{order.id}")])
+            self.documents.search(
+                [("source_model", "=", "sale.order"), ("source_id", "=", order.id)]
+            )
         )
 
     def test_lost_create_response_reports_where_to_check(self, request):
@@ -280,34 +305,6 @@ class TestSaleInvoiceXpress(TransactionCase):
         self.assertEqual(document.state, "done")
         self.assertFalse(self._registered_document(order, "NE"))
 
-    def test_annul_proforma_sends_reason(self, request):
-        """The salesperson annuls the proforma via v2 without cancelling the sale."""
-        order = self._order()
-        order.action_confirm()
-        request.side_effect = partial(self._respond, draft_total=order.amount_total)
-        order.action_l10n_pt_issue_proforma()
-        document = self._registered_document(order, "PF")
-        reason = "Customer requested different terms"
-        wizard = self.env["l10n_pt.sale.fiscal.cancel"].create(
-            {"fiscal_document_id": document.id, "reason": reason}
-        )
-
-        request.reset_mock()
-        wizard.action_confirm()
-
-        self.assertEqual(
-            self._estimate_changes(request),
-            [
-                (
-                    "PUT",
-                    "/proformas/43/change-state.json",
-                    {"proforma": {"state": "canceled", "message": reason}},
-                )
-            ],
-        )
-        self.assertEqual(document.state, "cancel")
-        self.assertEqual(order.state, "sale")
-
     def test_account_switch_blocks_annulment_and_pdf_retry(self, request):
         """Changing credentials cannot operate on a document in another account."""
         order = self._order()
@@ -385,6 +382,31 @@ class TestSaleInvoiceXpress(TransactionCase):
         self.assertTrue(document.pdf_attachment_id)
         self.assertEqual(bytes(document.pdf_attachment_id.raw), pdf)
 
+    def test_retry_never_downloads_an_untrusted_pdf_url(self, request):
+        """A sales retry refuses arbitrary or credential-carrying PDF hosts."""
+        for pdf_url in (
+            "https://attacker.example/documents/42.pdf?X-Amz-Signature=fixture",
+            PDF_URL + "&api_key=secret",
+        ):
+            with self.subTest(pdf_url=pdf_url):
+                order = self._order()
+                request.side_effect = partial(
+                    self._respond, draft_total=order.amount_total
+                )
+                order.action_l10n_pt_issue_document()
+                document = self._registered_document(order, "OR")
+                request.reset_mock()
+                request.side_effect = partial(
+                    self._respond, draft_total=order.amount_total, pdf_url=pdf_url
+                )
+                with (
+                    patch("requests.get") as get,
+                    self.assertRaisesRegex(UserError, "not ready"),
+                ):
+                    document.action_l10n_pt_retry_sale_pdf()
+                get.assert_not_called()
+                self.assertFalse(document.pdf_attachment_id)
+
     def test_unsupported_taxes_do_not_contact_provider(self, request):
         """Missing, multiple, fixed, or unexplained zero VAT prevent issuance."""
         fixed = self._tax("Fixed VAT", 2, amount_type="fixed")
@@ -415,7 +437,9 @@ class TestSaleInvoiceXpress(TransactionCase):
         self.assertNotIn(wire_error, message)
         self.assertNotIn("do-not-display", message)
         self.assertFalse(
-            self.documents.search([("related_ref", "=", f"sale.order,{order.id}")])
+            self.documents.search(
+                [("source_model", "=", "sale.order"), ("source_id", "=", order.id)]
+            )
         )
 
     @classmethod
@@ -466,7 +490,8 @@ class TestSaleInvoiceXpress(TransactionCase):
     def _registered_document(self, order, doc_type):
         return self.documents.search(
             [
-                ("related_ref", "=", f"sale.order,{order.id}"),
+                ("source_model", "=", "sale.order"),
+                ("source_id", "=", order.id),
                 ("doc_type", "=", doc_type),
             ]
         )
