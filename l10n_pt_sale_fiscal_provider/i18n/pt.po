@@ -1,0 +1,598 @@
+# Translation of Odoo Server.# This file contains the translation of the following modules:
+# 	* l10n_pt_sale_fiscal_provider
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 07:36+0000\n"
+"PO-Revision-Date: 2026-12-22 07:36+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "%(provider)s does not support cancelling fiscal sales documents."
+msgstr "%(provider)s não suporta a anulação de documentos fiscais de venda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "%(provider)s does not support issuing fiscal sales documents."
+msgstr "%(provider)s não suporta a emissão de documentos fiscais de venda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/res_company.py:0
+msgid ""
+"A sales fiscal provider can only be configured for a company with Portugal "
+"as its fiscal country."
+msgstr ""
+"Um fornecedor fiscal de vendas só pode ser configurado numa empresa com "
+"Portugal como país fiscal."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid ""
+"An active fiscal document exists. Printing reuses it\n"
+"                        while the order is unchanged; the header\n"
+"                        <strong>Issue Fiscal Document</strong> button publishes\n"
+"                        a new version."
+msgstr ""
+"Existe um documento fiscal ativo. A impressão reutiliza-o\n"
+"                        enquanto a encomenda se mantiver inalterada; o botão\n"
+"                        <strong>Emitir Documento Fiscal</strong> do cabeçalho publica\n"
+"                        uma nova versão."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_primary_current
+msgid ""
+"An active fiscal document of the order's current-stage type matches the "
+"order payload."
+msgstr ""
+"Um documento fiscal ativo do tipo correspondente ao estado atual da "
+"encomenda corresponde ao conteúdo da encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_proforma_current
+msgid "An active pro-forma fiscal document matches the order payload."
+msgstr ""
+"Um documento fiscal de pró-forma ativo corresponde ao conteúdo da encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.l10n_pt_fiscal_document_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.l10n_pt_sale_fiscal_cancel_view_form
+msgid "Cancel Fiscal Document"
+msgstr "Anular Documento Fiscal"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+#: model:ir.model,name:l10n_pt_sale_fiscal_provider.model_l10n_pt_sale_fiscal_cancel
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.l10n_pt_sale_fiscal_cancel_view_form
+msgid "Cancel Fiscal Sales Document"
+msgstr "Anular Documento Fiscal de Venda"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "Cancel the active fiscal documents before cancelling this order."
+msgstr "Anule os documentos fiscais ativos antes de cancelar esta encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.l10n_pt_fiscal_document_view_form
+msgid "Cancellation"
+msgstr "Anulação"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__l10n_pt_sale_cancelled_by
+msgid "Cancelled By"
+msgstr "Anulado por"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__l10n_pt_sale_cancelled_date
+msgid "Cancelled On"
+msgstr "Anulado em"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.res_config_settings_account_view_form
+msgid "Certified Sales Docs"
+msgstr "Documentos de Venda Certificados"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.res_config_settings_account_view_form
+msgid ""
+"Choose the fiscal provider for quotations and pro forma invoices in this "
+"company. Leave empty to disable certified issuance for these documents."
+msgstr ""
+"Escolha o fornecedor fiscal para orçamentos e faturas pró-forma nesta "
+"empresa. Deixe em branco para desativar a emissão certificada destes "
+"documentos."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.res_config_settings_view_form
+msgid ""
+"Choose the provider for new fiscal sales documents in this company. Leave "
+"empty to disable issuance."
+msgstr ""
+"Escolha o fornecedor para os novos documentos fiscais de venda desta "
+"empresa. Deixe vazio para desativar a emissão."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model,name:l10n_pt_sale_fiscal_provider.model_res_company
+msgid "Company"
+msgstr "Empresa"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model,name:l10n_pt_sale_fiscal_provider.model_res_config_settings
+msgid "Config Settings"
+msgstr "Definições de Configuração"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "Configure an active sales provider for fiscal issuance."
+msgstr "Configure um fornecedor de vendas ativo para a emissão fiscal."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__create_uid
+msgid "Created by"
+msgstr "Criado por"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__create_date
+msgid "Created on"
+msgstr "Criado em"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.l10n_pt_sale_fiscal_cancel_view_form
+msgid "Discard"
+msgstr "Descartar"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_ir_actions_report__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_provider__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_res_company__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__display_name
+msgid "Display Name"
+msgstr "Nome"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid "Document"
+msgstr "Documento"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/wizard/l10n_pt_sale_fiscal_cancel.py:0
+msgid "Enter a cancellation reason."
+msgstr "Indique um motivo de anulação."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__fiscal_document_id
+msgid "Fiscal Document"
+msgstr "Documento Fiscal"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_sale_document_ids
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid "Fiscal Documents"
+msgstr "Documentos Fiscais"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "Fiscal document %(name)s (type %(type)s) issued."
+msgstr "Documento fiscal %(name)s (tipo %(type)s) emitido."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__payload_hash
+msgid ""
+"Hash of the fiscal payload issued for this document; a changed order payload"
+" means the stored PDF is stale."
+msgstr ""
+"Hash do conteúdo fiscal emitido para este documento; se o conteúdo da "
+"encomenda for alterado, o PDF armazenado fica desatualizado."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_ir_actions_report__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_provider__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_res_company__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_res_config_settings__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid "Issue Fiscal Document"
+msgstr "Emitir Documento Fiscal"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid "Issue Proforma"
+msgstr "Emitir Pró-forma"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid ""
+"Issue a new fiscal document for this order? A new document number is "
+"consumed even when an active document exists."
+msgstr ""
+"Emitir um novo documento fiscal para esta encomenda? Um novo número de "
+"documento é consumido mesmo que já exista um documento ativo."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid ""
+"Issue a new pro-forma fiscal document for this order? A new document number "
+"is consumed."
+msgstr ""
+"Emitir um novo documento fiscal de pró-forma para esta encomenda? Um novo "
+"número de documento é consumido."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid ""
+"Issue the fiscal document with Issue Fiscal Document before printing or "
+"sending the order."
+msgstr ""
+"Emita o documento fiscal com Emitir Documento Fiscal antes de imprimir ou "
+"enviar a encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid ""
+"Issue the pro-forma fiscal document with Issue Proforma before printing or "
+"sending it."
+msgstr ""
+"Emita o documento fiscal de pró-forma com Emitir Pró-forma antes de o "
+"imprimir ou enviar."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_can_issue_document
+msgid "L10N Pt Can Issue Document"
+msgstr "Pode Emitir Documento"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_can_issue_proforma
+msgid "L10N Pt Can Issue Proforma"
+msgstr "Pode Emitir Pró-forma"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_doc_type_supported
+msgid "L10N Pt Doc Type Supported"
+msgstr "Tipo de Documento Suportado"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_fiscal_document_count
+msgid "L10N Pt Fiscal Document Count"
+msgstr "Nº de Documentos Fiscais"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_has_active_document
+msgid "L10N Pt Has Active Document"
+msgstr "Tem Documento Ativo"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_internal_document
+msgid "L10N Pt Internal Document"
+msgstr "Documento Interno"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_pdf_uncertified
+msgid "L10N Pt Pdf Uncertified"
+msgstr "PDF Não Certificado"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_primary_current
+msgid "L10N Pt Primary Current"
+msgstr "Documento Principal Atualizado"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_proforma_current
+msgid "L10N Pt Proforma Current"
+msgstr "Pró-forma Atualizada"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__l10n_pt_sale_order_id
+msgid "L10N Pt Sale Order"
+msgstr "Encomenda de Venda"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__write_uid
+msgid "Last Updated by"
+msgstr "Última Atualização por"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__write_date
+msgid "Last Updated on"
+msgstr "Última Atualização em"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model,name:l10n_pt_sale_fiscal_provider.model_l10n_pt_fiscal_provider
+msgid "Legal Document Provider"
+msgstr "Provedor de Documentos Legais"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields.selection,name:l10n_pt_sale_fiscal_provider.selection__l10n_pt_fiscal_provider__quotation_policy__manual
+msgid "Manual"
+msgstr "Manual"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields.selection,name:l10n_pt_sale_fiscal_provider.selection__l10n_pt_fiscal_provider__quotation_policy__manual_proforma
+msgid "Manual Pro-forma only"
+msgstr "Manual apenas Pró-forma"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_provider__quotation_policy
+msgid ""
+"Manual: printing or sending requires a current explicitly issued document. "
+"On Print: printing or sending issues the document best-effort and fetches "
+"the PDF in the same go. Manual Pro-forma only: quotations and sales orders "
+"are internal documents printed from Odoo; only pro-forma prints issue fiscal"
+" documents."
+msgstr ""
+"Manual: imprimir ou enviar exige um documento atual emitido explicitamente. "
+"Ao Imprimir: imprimir ou enviar emite o documento em melhor esforço e obtém "
+"o PDF na mesma operação. Manual apenas Pró-forma: cotações e encomendas são "
+"documentos internos impressos a partir do Odoo; apenas as impressões de pró-"
+"forma emitem documentos fiscais."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.report_saleorder_document
+msgid ""
+"NON-CERTIFIED DOCUMENT — the certified fiscal PDF is\n"
+"                unavailable"
+msgstr ""
+"DOCUMENTO NÃO CERTIFICADO — o PDF fiscal certificado\n"
+"                está indisponível"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "No fiscal document type is available for this order's state."
+msgstr ""
+"Não há tipo de documento fiscal disponível para o estado desta encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "No pro-forma document type is available for this order's state."
+msgstr ""
+"Não há tipo de documento de pró-forma disponível para o estado desta "
+"encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields.selection,name:l10n_pt_sale_fiscal_provider.selection__l10n_pt_fiscal_provider__quotation_policy__on_print
+msgid "On Print"
+msgstr "Ao Imprimir"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "Only Sales users can access fiscal sales documents."
+msgstr ""
+"Apenas utilizadores de Vendas podem aceder a documentos fiscais de venda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "Only active fiscal sales documents can retry their PDF."
+msgstr "Apenas documentos fiscais de venda ativos podem voltar a obter o PDF."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "Only an active fiscal sales document can be cancelled."
+msgstr "Apenas um documento fiscal de venda ativo pode ser anulado."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__payload_hash
+msgid "Payload Hash"
+msgstr "Hash do Conteúdo"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.module.module,shortdesc:base.module_l10n_pt_sale_fiscal_provider
+msgid "Portugal - Sales Fiscal Provider"
+msgstr "Portugal - Fornecedor Fiscal de Vendas"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.view_order_form
+msgid "Portugal Fiscal Document"
+msgstr "Documento Fiscal de Portugal"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.res_config_settings_view_form
+msgid "Portugal Fiscal Sales Documents"
+msgstr "Documentos Fiscais de Venda Portugal"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_sale_provider_id
+msgid "Provider for New Documents"
+msgstr "Fornecedor para Novos Documentos"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_res_company__l10n_pt_sale_provider_id
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_res_config_settings__l10n_pt_sale_provider_id
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_sale_provider_id
+msgid "Provider for issuing new fiscal sales documents for this company."
+msgstr ""
+"Fornecedor para a emissão de novos documentos fiscais de venda desta "
+"empresa."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.module.module,summary:base.module_l10n_pt_sale_fiscal_provider
+msgid "Provider-neutral issuance of Portuguese fiscal sales documents"
+msgstr ""
+"Emissão de documentos fiscais de venda portugueses independente do "
+"fornecedor"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_provider__quotation_policy
+msgid "Quotations"
+msgstr "Orçamentos"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.res_config_settings_account_view_form
+msgid "Quotations and Pro Forma Invoices"
+msgstr "Orçamentos e Pró-formas"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_sale_fiscal_provider.field_sale_order__l10n_pt_internal_document
+msgid ""
+"Quotations and sales orders print as internal documents; only pro-forma "
+"invoices issue fiscal documents."
+msgstr ""
+"Cotações e encomendas imprimem como documentos internos; apenas faturas pró-"
+"forma emitem documentos fiscais."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_sale_fiscal_cancel__reason
+msgid "Reason"
+msgstr "Motivo"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model,name:l10n_pt_sale_fiscal_provider.model_ir_actions_report
+msgid "Report Action"
+msgstr "Ação de Relatório"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model,name:l10n_pt_sale_fiscal_provider.model_l10n_pt_fiscal_document
+msgid "Reported Fiscal Document"
+msgstr "Documento Fiscal Comunicado"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.l10n_pt_fiscal_document_view_form
+msgid "Retry Fiscal PDF"
+msgstr "Obter PDF Fiscal Novamente"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_l10n_pt_fiscal_document__l10n_pt_sale_cancel_reason
+msgid "Sales Document Cancellation Reason"
+msgstr "Motivo da Anulação do Documento de Venda"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_res_company__l10n_pt_sale_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_sale_fiscal_provider.field_res_config_settings__l10n_pt_sale_provider_id
+msgid "Sales Fiscal Provider"
+msgstr "Fornecedor Fiscal de Vendas"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model:ir.model,name:l10n_pt_sale_fiscal_provider.model_sale_order
+msgid "Sales Order"
+msgstr "Encomenda de Venda"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "Sales fiscal documents can only be registered by issuance."
+msgstr "Os documentos fiscais de venda só podem ser registados por emissão."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "Select a fiscal sales document."
+msgstr "Selecione um documento fiscal de venda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "The fiscal PDF could not be downloaded. Try again later."
+msgstr ""
+"Não foi possível descarregar o PDF fiscal. Tente novamente mais tarde."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "The fiscal document and order must belong to the same company."
+msgstr "O documento fiscal e a encomenda têm de pertencer à mesma empresa."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "The original fiscal provider %(provider)s is not installed."
+msgstr "O fornecedor fiscal original %(provider)s não está instalado."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "The original fiscal provider is not available for this order."
+msgstr "O fornecedor fiscal original não está disponível para esta encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "The provider returned an already active fiscal document."
+msgstr "O fornecedor devolveu um documento fiscal já ativo."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "The provider's fiscal PDF is not ready. Try again later."
+msgstr ""
+"O PDF fiscal do fornecedor ainda não está pronto. Tente novamente mais "
+"tarde."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "The sales fiscal provider does not support type %(type)s."
+msgstr "O fornecedor fiscal de vendas não suporta o tipo %(type)s."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "The sales fiscal provider is not available for this order."
+msgstr ""
+"O fornecedor fiscal de vendas não está disponível para esta encomenda."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/l10n_pt_fiscal_document.py:0
+msgid "Use the fiscal sales document workflow to manage this document."
+msgstr ""
+"Utilize o fluxo de documentos fiscais de venda para gerir este documento."
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.l10n_pt_sale_fiscal_cancel_view_form
+msgid "Why is this document being cancelled?"
+msgstr "Porque está este documento a ser anulado?"
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "You cannot change the company of an order with fiscal documents."
+msgstr "Não pode alterar a empresa de uma encomenda com documentos fiscais."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "You cannot delete an order with fiscal documents."
+msgstr "Não pode eliminar uma encomenda com documentos fiscais."
+
+#. module: l10n_pt_sale_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_sale_fiscal_provider/models/sale_order.py:0
+msgid "l10n_pt_sale_order_id"
+msgstr "l10n_pt_sale_order_id"
+
+#. module: l10n_pt_sale_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_sale_fiscal_provider.report_saleorder_document
+msgid "— INTERNAL DOCUMENT"
+msgstr "— DOCUMENTO INTERNO"
