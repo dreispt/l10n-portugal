@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record
+        id="l10n_pt_fiscal_document_view_form_invoicexpress_verify"
+        model="ir.ui.view"
+    >
+        <field name="name">l10n_pt.fiscal.document.form.invoicexpress.verify</field>
+        <field name="model">l10n_pt.fiscal.document</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.l10n_pt_fiscal_document_view_form_provider_cancel"
+        />
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_cancel_document']" position="before">
+                <field name="provider_account" invisible="1" />
+                <field name="document_kind" invisible="1" />
+                <button
+                    name="action_invoicexpress_verify_issuing_account"
+                    type="object"
+                    string="Verify Issuing InvoiceXpress Account"
+                    groups="base.group_system"
+                    invisible="provider != 'invoicexpress' or provider_account != '-' or state not in ('done', 'cancel') or document_kind not in ('invoice', 'receipt', 'transport') or not source_model"
+                    confirm="Connect the original InvoiceXpress account before verifying. This does not cancel the document."
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

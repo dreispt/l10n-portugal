@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_account_payment_form_invoicexpress" model="ir.ui.view">
+        <field name="name">account.payment.form.invoicexpress</field>
+        <field name="model">account.payment</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal"
+        />
+        <field name="arch" type="xml">
+            <!-- Failover for receipts minted remotely but never
+                 registered locally: adopts the provider receipt. -->
+            <xpath
+                expr="//page[@name='l10n_pt_fiscal_document']//group[@name='l10n_pt_fiscal_document_group']"
+                position="inside"
+            >
+                <button
+                    name="%(l10n_pt_invoicexpress_recover_action)d"
+                    type="action"
+                    string="Recover Receipt"
+                    class="btn-secondary"
+                    groups="account.group_account_invoice"
+                    invisible="not l10n_pt_doc_enabled or l10n_pt_doc_id or state not in ('paid', 'reconciled')"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

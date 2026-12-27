@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field
+            name="name"
+        >res.config.settings.view.form.inherit.l10n_pt_account_invoicexpress</field>
+        <field name="model">res.config.settings</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.res_config_settings_view_form"
+        />
+        <field name="arch" type="xml">
+            <xpath
+                expr="//setting[@id='l10n_pt_account_fiscal_provider_info']"
+                position="before"
+            >
+                <setting
+                    id="l10n_pt_invoicexpress_connection"
+                    string="InvoiceXpress Connection"
+                    help="Select the InvoiceXpress account for this company. Open the provider record to enter or update its credentials."
+                >
+                    <div class="content-group">
+                        <div class="row mt16">
+                            <label
+                                for="invoicexpress_provider_id"
+                                string="InvoiceXpress Account"
+                            />
+                            <field
+                                name="invoicexpress_provider_id"
+                                context="{'default_code': 'invoicexpress'}"
+                            />
+                        </div>
+                        <div class="row" invisible="not invoicexpress_provider_id">
+                            <label
+                                for="invoicexpress_sync_contact_details"
+                                string="Sync Email and Phone"
+                            />
+                            <field name="invoicexpress_sync_contact_details" />
+                        </div>
+                        <div class="row" invisible="not invoicexpress_provider_id">
+                            <button
+                                name="action_l10n_pt_invoicexpress_test_connection"
+                                type="object"
+                                string="Test Connection"
+                                class="btn-link"
+                            />
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+            <xpath expr="//block[@id='l10n_pt_fiscal_invoicing']" position="inside">
+                <setting
+                    id="l10n_pt_invoicexpress_doc_issuance"
+                    string="InvoiceXpress Document Options"
+                    help="Choose when to issue fiscal documents and when to retrieve certified PDFs."
+                    invisible="not invoicexpress_provider_id"
+                >
+                    <div class="content-group">
+                        <div class="row">
+                            <label
+                                for="invoicexpress_invoice_policy"
+                                string="Certified Invoice PDF"
+                            />
+                            <field name="invoicexpress_invoice_policy" />
+                        </div>
+                        <div
+                            class="text-muted mb-2"
+                        >Invoices are always issued when posted. Automatic retrieves the certified PDF at posting. Manual retrieves it when you print.</div>
+                        <div class="row">
+                            <label
+                                for="invoicexpress_receipt_policy"
+                                string="Receipts"
+                            />
+                            <field name="invoicexpress_receipt_policy" />
+                        </div>
+                        <div class="text-muted mb-2">
+                            Automatic issues at posting or reconciliation. On
+                            Print issues when the receipt is printed. Manual
+                            requires the Issue Receipt button and blocks
+                            printing until then.
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="l10n_pt_invoicexpress_recover_view_form" model="ir.ui.view">
+        <field name="name">l10n.pt.invoicexpress.recover.form</field>
+        <field name="model">l10n.pt.invoicexpress.recover</field>
+        <field name="arch" type="xml">
+            <form string="Recover InvoiceXpress Document">
+                <group>
+                    <field
+                        name="document_reference"
+                        placeholder="FT OSI-A/35, 280310292 or backoffice URL"
+                    />
+                </group>
+                <footer>
+                    <button
+                        name="action_recover"
+                        type="object"
+                        string="Recover"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="l10n_pt_invoicexpress_recover_action" model="ir.actions.act_window">
+        <field name="name">Recover InvoiceXpress Document</field>
+        <field name="res_model">l10n.pt.invoicexpress.recover</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

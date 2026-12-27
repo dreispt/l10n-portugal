@@ -4,8 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0\n"
+"Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 16:25+0000\n"
+"PO-Revision-Date: 2026-12-24 16:25+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -14,64 +16,65 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__journal_type
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__journal_type
-msgid ""
-"\n"
-"        Select 'Sale' for customer invoices journals.\n"
-"        Select 'Purchase' for vendor bills journals.\n"
-"        Select 'Cash', 'Bank' or 'Credit Card' for journals that are used in customer or vendor payments.\n"
-"        Select 'General' for miscellaneous operations journals.\n"
-"        "
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
-msgid "<a class='btn btn-info mr-2' target='new' href=%(link)s>%(name)s</a>"
+msgid ""
+"An InvoiceXpress debit note must be linked to a posted original document."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
-msgid "<i class=\"fa fa-arrow-right\"/> Generate an API key"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model:mail.template,body_html:l10n_pt_account_invoicexpress.email_template_invoice
 msgid ""
-"<p>\n"
-"Olá,\n"
-"<br/>\n"
-"Enviamos em anexo a fatura <t t-out=\"object.name\"/>\n"
-"<t t-if=\"object.ref\">\n"
-"    relativa à sua encomenda <t t-out=\"object.ref\"/>\n"
-"</t>\n"
-".\n"
-"<br/><br/>\n"
-"Obrigado\n"
-"<t t-if=\"user.signature\">\n"
-"                <br/>\n"
-"                <t t-out=\"user.signature or ''\"/>\n"
-"            </t>\n"
-"</p>\n"
-"        "
+"Automatic issues at posting or reconciliation. On\n"
+"                            Print issues when the receipt is printed. Manual\n"
+"                            requires the Issue Receipt button and blocks\n"
+"                            printing until then."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__can_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__can_invoicexpress
-msgid "Can Invoicexpress"
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_receipt_policy
+msgid ""
+"Automatic: issue at payment posting or reconciliation, blocking on failure, "
+"and poll the PDF. On Print: printing the receipt issues it best-effort. "
+"Manual: receipts are only issued through the explicit action and printing is"
+" blocked until then."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__can_invoicexpress_email
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__can_invoicexpress_email
-msgid "Can Invoicexpress Email"
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.l10n_pt_invoicexpress_recover_view_form
+msgid "Cancel"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Cannot cancel the remote document of %(doc)s: %(type)s is not a supported "
+"InvoiceXpress document type."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "Certified Invoice PDF"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid ""
+"Choose when to issue fiscal documents and when to retrieve certified PDFs."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_provider_code
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_provider_code
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_provider_code
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__code
+msgid "Code"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_res_company
-msgid "Companies"
+msgid "Company"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -86,8 +89,29 @@ msgid "Config Settings"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.l10n_pt_fiscal_document_view_form_invoicexpress_verify
+msgid ""
+"Connect the original InvoiceXpress account before verifying. This does not "
+"cancel the document."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_res_partner
 msgid "Contact"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid "Could not connect to InvoiceXpress."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Could not connect to InvoiceXpress: %(error)s\n"
+"Check the connection and try again."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -96,13 +120,20 @@ msgid "Country"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_move__invoicexpress_doc_type__credit_note
-msgid "Credit Note"
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"Create an accounting journal before testing the InvoiceXpress connection."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_move__invoicexpress_doc_type__debit_note
-msgid "Debit Note"
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__create_date
+msgid "Created on"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -112,11 +143,14 @@ msgid "Deprecated: will be removed in future versions"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_invoicexpress__display_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_payment__display_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_tax__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_document__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__display_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_country__display_name
@@ -125,21 +159,16 @@ msgid "Display Name"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_company__has_invoicexpress
-msgid "Easy to use indicator if InvoiceXpress is enabled and can be used"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_move_form
-msgid "Email InvoiceXpress"
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__document_reference
+msgid "Document Number or URL"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
-#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid ""
-"Email sent by InvoiceXpress:<ul><li>To: %(email)s</li><li>Cc: "
-"%(cc)s</li></ul>"
+"Enter a valid InvoiceXpress account name on the InvoiceXpress provider "
+"record."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -151,26 +180,19 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_move__invoicexpress_doc_type__vat_moss_credit_note
-msgid "Europe VAT MOSS Credit Note"
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.l10n_pt_invoicexpress_recover_view_form
+msgid "FT OSI-A/35, 280310292 or backoffice URL"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_move__invoicexpress_doc_type__vat_moss_invoice
-msgid "Europe VAT MOSS Invoice"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__has_invoicexpress
-msgid "Has Invoicexpress"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_invoicexpress__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move_line__id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_payment__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_tax__id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_document__id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_country__id
@@ -179,52 +201,47 @@ msgid "ID"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
-msgid ""
-"Integration with InvoiceXpress for generating invoices and managing API "
-"settings"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__invoice
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_move__invoicexpress_doc_type__invoice
-msgid "Invoice"
+msgid "Invoice (FT)"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#. odoo-python
-#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
-msgid "Invoice %(invoice)s is not registered in InvoiceXpress yet."
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_doc_type
+msgid "Invoice Document Type"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_move__invoicexpress_doc_type__invoice_receipt
-msgid "Invoice and Receipt"
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_invoice_policy
+msgid ""
+"Invoice issuance is always automatic at posting and blocking. This chooses "
+"when the certified PDF is fetched: Automatic polls the provider right after "
+"issuance; Manual fetches on print demand or through the explicit retry, "
+"keeping posting fast."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#. odoo-python
-#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
-msgid "Invoice is missing the InvoiceXpress document type!"
+#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__invoice_receipt
+msgid "Invoice-Receipt (FR)"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_move_form
+#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__l10n_pt_fiscal_provider__code__invoicexpress
 msgid "InvoiceXpress"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_api_key
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_api_key
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__invoicexpress_api_key
 msgid "InvoiceXpress API Key"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_account_name
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_account_name
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.l10n_pt_fiscal_provider_view_form
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "InvoiceXpress Account"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__invoicexpress_account_name
 msgid "InvoiceXpress Account Name"
 msgstr ""
 
@@ -235,25 +252,34 @@ msgid "InvoiceXpress Code"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_compnay_form_invoicexpress
-msgid "InvoiceXpress Configuration"
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "InvoiceXpress Connection"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_permalink
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_permalink
-msgid "InvoiceXpress Doc Link"
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "InvoiceXpress Document Options"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_template_id
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_template_id
-msgid "InvoiceXpress Email Template"
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_account
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_account
+msgid "InvoiceXpress Draft Account"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_id
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_doc_type
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_doc_type
+msgid "InvoiceXpress Draft Document Type"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid "InvoiceXpress Draft ID"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_tax__invoicexpress_id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_partner__invoicexpress_id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_users__invoicexpress_id
@@ -261,49 +287,151 @@ msgid "InvoiceXpress ID"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
-msgid "InvoiceXpress Invoice Email Template"
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_provider_id
+msgid "InvoiceXpress Provider"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model,name:l10n_pt_account_invoicexpress.model_account_invoicexpress
-msgid "InvoiceXpress connector"
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_remote_doc_type
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_remote_doc_type
+msgid "InvoiceXpress Remote Document Type"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_tax_exemption
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_tax_exemption
+msgid "InvoiceXpress VAT Exemption"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
 msgid ""
-"InvoiceXpress record has been created for this invoice:<ul><li>InvoiceXpress"
-" Id: %(inv_xpress_id)s</li><li>%(inv_xpress_link)s</li></ul>"
+"InvoiceXpress accepts one VAT exemption reason per document. Split this "
+"invoice: its lines use %(codes)s."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid "InvoiceXpress answered HTTP %(status)s."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid "InvoiceXpress answered with an unexpected response."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "InvoiceXpress cannot issue %(type)s documents."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "InvoiceXpress cannot recover %(type)s documents."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid "InvoiceXpress connection successful."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"InvoiceXpress connection successful; the company VAT number matches the "
+"account."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid "InvoiceXpress connection test"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"InvoiceXpress document %(number)s recovered and adopted from the provider "
+"account."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
+msgid ""
+"InvoiceXpress does not accept a negative unit price or quantity on line "
+"%(line)s."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "InvoiceXpress error %(code)s finalizing the document: %(error)s"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "InvoiceXpress error %(code)s updating the draft: %(error)s"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"InvoiceXpress is not configured for journal %(journal)s: set the account "
+"name and API key on the company."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"InvoiceXpress is not configured for journal %(journal)s: set the account "
+"name, API key and document type."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"InvoiceXpress receipt %(number)s recovered and adopted from the provider "
+"account."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "InvoiceXpress record has been modified to Paid."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:mail.template,name:l10n_pt_account_invoicexpress.email_template_invoice
-msgid "InvoiceXpress: Send Invoice by Email"
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
+msgid ""
+"InvoiceXpress requires one tax per invoice line. Set a single tax on "
+"%(line)s."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__invoice_receipt
-msgid "Invoices Receipt"
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_invoice_policy
+msgid "Invoices PDF"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_journal_form
-msgid "Invoicexpress"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_doc_type
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_doc_type
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_doc_type
-msgid "Invoicexpress Doc Type"
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid ""
+"Invoices are always issued when posted. Automatic retrieves the certified "
+"PDF at posting. Manual retrieves it when you print."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -312,10 +440,20 @@ msgid "Invoicexpress Name"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_journal__use_invoicexpress
-msgid ""
-"Invoicexpress service is only used if checked. Only relevant for Sales "
-"journals."
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__invoicexpress_test_account_name
+msgid "Invoicexpress Test Account Name"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__invoicexpress_test_api_key
+msgid "Invoicexpress Test Api Key"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_issued_account
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_issued_account
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_payment__invoicexpress_issued_account
+msgid "Issuing InvoiceXpress Account"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -332,6 +470,15 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_journal.py:0
+msgid ""
+"Journal %(journal)s uses the InvoiceXpress provider: set the document type "
+"and configure the account name and API key on the provider record, or select"
+" another provider."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_account_move
 msgid "Journal Entry"
 msgstr ""
@@ -342,15 +489,26 @@ msgid "Journal Item"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__journal_type
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__journal_type
-msgid "Journal Type"
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model,name:l10n_pt_account_invoicexpress.model_l10n_pt_fiscal_provider
+msgid "Legal Document Provider"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
-#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
-msgid "Kindly add the invoice date and invoice due date."
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"Link this company to an InvoiceXpress provider account in the settings above"
+" before testing the connection."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -360,16 +518,146 @@ msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
-#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
-msgid "No address to send invoice email to."
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"No finalized InvoiceXpress document found for '%(reference)s'. Check the "
+"document number in the InvoiceXpress backoffice."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/l10n_pt_fiscal_document.py:0
+msgid "Only an issued legacy InvoiceXpress fiscal document can be verified."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/l10n_pt_fiscal_document.py:0
+msgid ""
+"Only system administrators can verify the issuing InvoiceXpress account."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model,name:l10n_pt_account_invoicexpress.model_account_payment
+msgid "Payment"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.module.module,shortdesc:base.module_l10n_pt_account_invoicexpress
+msgid "Portugal InvoiceXpress Integration"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.module.module,summary:base.module_l10n_pt_account_invoicexpress
+msgid "Portuguese certified invoices using InvoiceXpress"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "Post the invoice before issuing the InvoiceXpress document."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_provider_code
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_provider_code
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_provider_code
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__code
+msgid ""
+"Provider adapter code; each adapter module adds its own value through "
+"``selection_add``."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_remote_doc_type
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_remote_doc_type
+msgid ""
+"Provider-side document vocabulary used for remote calls; differs from the AT"
+" code for legacy VAT MOSS documents."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_receipt_policy
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "Receipts"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.l10n_pt_invoicexpress_recover_view_form
+msgid "Recover"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_move_form
+msgid "Recover Document"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.actions.act_window,name:l10n_pt_account_invoicexpress.l10n_pt_invoicexpress_recover_action
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.l10n_pt_invoicexpress_recover_view_form
+msgid "Recover InvoiceXpress Document"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_payment_form_invoicexpress
+msgid "Recover Receipt"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model,name:l10n_pt_account_invoicexpress.model_l10n_pt_invoicexpress_recover
+msgid "Recover an InvoiceXpress document diverged from Odoo"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/wizard/l10n_pt_invoicexpress_recover.py:0
+msgid "Recovery is only available for InvoiceXpress documents."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/wizard/l10n_pt_invoicexpress_recover.py:0
+msgid "Recovery is only available from an invoice or a payment."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_id
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid ""
+"Remote draft document mirrored for print previews; finalized in place at "
+"issuance or deleted remotely when the invoice is cancelled or deleted."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model,name:l10n_pt_account_invoicexpress.model_l10n_pt_fiscal_document
+msgid "Reported Fiscal Document"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_series_family_review
+msgid "Review Legacy Series"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_journal_form
+msgid ""
+"Review the previous journal series configuration and select a series before "
+"issuing documents."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
 msgid ""
-"Please configure the InvoiceXpress email template at Settings > General "
-"Setting, InvoiceXpress section"
+"Select a series family on journal %(journal)s before issuing fiscal "
+"documents."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid ""
+"Select the InvoiceXpress account for this company. Open the provider record "
+"to enter or update its credentials."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -379,31 +667,69 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_doc_type
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_doc_type
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__invoicexpress_sync_contact_details
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_sync_contact_details
 msgid ""
-"Select the type of legal invoice document to be created by InvoiceXpress. If"
-" unset, InvoiceXpress will not be used."
+"Send the customer email and phone number when syncing contacts to "
+"InvoiceXpress."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__simplified_invoice
-#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_move__invoicexpress_doc_type__simplified_invoice
-msgid "Simplified Invoice"
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_journal_form
+msgid "Series"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid ""
-"Something went wrong on API key. You should check the field "
-"%(field:res.config.settings.invoicexpress_account_name)s in "
-"%(menu:base_setup.menu_config)s."
+"Series %(series)s has no active %(type)s sequence. Sync the document series "
+"and check its registration with the provider."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_family_controls_series
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_family_controls_series
+msgid "Series Controlled by Family"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
+msgid ""
+"Set a VAT exemption reason on the zero-rate tax %(tax)s before sending this "
+"invoice to InvoiceXpress."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Set the InvoiceXpress account name and API key on the InvoiceXpress provider"
+" record."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "Set the InvoiceXpress test account name and API key."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
+msgid ""
+"Set the legal document type to debit note for an InvoiceXpress debit note."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__simplified_invoice
+msgid "Simplified Invoice (FS)"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid ""
 "Something went wrong: the InvoiceXpress response is missing a sequence "
 "number."
@@ -411,13 +737,28 @@ msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
-#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
-msgid "Something went wrong: the InvoiceXpress response looks empty."
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Something went wrong: the InvoiceXpress response is missing the document id."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:mail.template,subject:l10n_pt_account_invoicexpress.email_template_invoice
-msgid "Sua Fatura {{ object.name }}"
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Something went wrong: the InvoiceXpress response is missing the receipt "
+"identifier or sequence number."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "Sync Email and Phone"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__invoicexpress_sync_contact_details
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_sync_contact_details
+msgid "Sync InvoiceXpress Contact Details"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -426,20 +767,226 @@ msgid "Tax"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__use_invoicexpress
-msgid "Use Invoicexpress"
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "Test Connection"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_template_id
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_template_id
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "The InvoiceXpress PDF is still being generated. Try again in a moment."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_l10n_pt_invoicexpress_recover__document_reference
 msgid ""
-"Used to generate the To, Cc, Subject and Body for the email sent by the "
-"InvoiceXpress service"
+"The InvoiceXpress document number (e.g. FT OSI-A/35), its numeric id, or the"
+" backoffice URL."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_provider_id
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_provider_id
+msgid ""
+"The InvoiceXpress provider account serving this company. InvoiceXpress "
+"accounts are per company: each company links to its own provider record, "
+"which carries the account credentials and the document issuance policies."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The cancellation reason is longer than 50 characters; shorten it before "
+"cancelling %(doc)s."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"The connection works, but the company VAT %(odoo_vat)s does not match the "
+"InvoiceXpress account VAT %(remote_vat)s: documents would be certified under"
+" the wrong company."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "The document %(doc)s is not assigned to the InvoiceXpress provider."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/l10n_pt_fiscal_document.py:0
+msgid ""
+"The document returned by the connected InvoiceXpress account does not match "
+"this fiscal record."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/l10n_pt_fiscal_document.py:0
+msgid "The fiscal document and its source belong to different companies."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The invoice series does not belong to this company's InvoiceXpress provider."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "The journal %(journal)s is not assigned to the InvoiceXpress provider."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+#: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
+msgid ""
+"The original document must have been issued by the same InvoiceXpress "
+"account."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The remote document client VAT %(remote)s does not match the Odoo customer "
+"VAT %(local)s. Refusing to adopt it."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The remote document is not finalized (status: %(status)s) and cannot be "
+"recovered."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The remote document total %(total)s does not match the Odoo document total "
+"%(amount)s. Refusing to adopt it."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The remote receipt is not finalized (status: %(status)s) and cannot be "
+"recovered."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The remote receipt total %(total)s matches neither the payment amount nor "
+"any of its invoice allocations (%(amounts)s). The receipt cannot be adopted:"
+" correct it in InvoiceXpress instead."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The series %(series)s cannot be used for %(doc)s: it is missing its "
+"InvoiceXpress collection data — run the series synchronization."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The series %(series)s is no longer registered with the Tax Authority for "
+"%(type)s documents and cannot issue %(doc)s — choose another series or fix "
+"the registration in InvoiceXpress."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The series %(series)s is registered for %(series_type)s documents and cannot"
+" issue %(doc)s (%(type)s)."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The series %(series)s on %(doc)s does not belong to this company's "
+"InvoiceXpress provider."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_move.py:0
-msgid "View Document"
+msgid ""
+"The series family does not belong to this document's provider and company."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/l10n_pt_fiscal_document.py:0
+msgid ""
+"This InvoiceXpress document is already registered for the connected account."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/wizard/l10n_pt_invoicexpress_recover.py:0
+msgid "This document already carries a fiscal document."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"This document was issued on InvoiceXpress account %(account)s. Configure the"
+" original account before proceeding."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/l10n_pt_fiscal_document.py:0
+msgid "This fiscal document has no supported source record."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/l10n_pt_fiscal_document.py:0
+msgid "This fiscal document type cannot be verified in InvoiceXpress."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "Use a different InvoiceXpress account for Test mode."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.l10n_pt_fiscal_document_view_form_invoicexpress_verify
+msgid "Verify Issuing InvoiceXpress Account"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Verify the issuing InvoiceXpress account on the fiscal document before "
+"proceeding."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "none"
 msgstr ""

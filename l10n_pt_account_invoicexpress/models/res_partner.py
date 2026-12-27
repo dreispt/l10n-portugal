@@ -20,20 +20,25 @@ class ResPartner(models.Model):
         help="Deprecated: will be removed in future versions",
     )
 
-    def _prepare_invoicexpress_vals(self):
+    def _prepare_invoicexpress_vals(self, company=None):
         self.ensure_one()
+        # The document's company decides the sync options, since it
+        # selects the InvoiceXpress account; the environment company is
+        # only the fallback for document-less calls.
+        company = company or self.env.company
         vals = {
             "name": self.name,
             "code": self.invoicexpress_code,
-            "email": self.email,
             "address": ", ".join(filter(None, [self.street, self.street2])),
             "city": self.city,
             "postal_code": self.zip,
             "country": self.country_id.invoicexpress_name,
             "fiscal_id": self.vat,
             "website": self.website,
-            "phone": self.phone,
         }
+        provider = company.invoicexpress_provider_id
+        if provider.invoicexpress_sync_contact_details:
+            vals.update({"email": self.email, "phone": self.phone})
         # InvoiceXpress document language (pt, es or en)
         # Outside PT and ES use english
         # Could be a requirement for some border authorities
@@ -46,26 +51,32 @@ class ResPartner(models.Model):
             vals["language"] = "en"
         return {k: v for k, v in vals.items() if v}
 
-    def set_invoicexpress_contact(self, company=False):
+    def set_invoicexpress_contact(self, journal):
         self.ensure_one()
         if self.vat and self.country_id:
             # Double check VAT is right
-            vat_prefix, vat_number = self._split_vat(self.vat)
+            # _split_vat was removed from base_vat in Odoo 20
+            vat = self.vat
+            vat_prefix, vat_number = vat[:2].upper(), vat[2:].replace(" ", "")
+            if not vat_prefix.isalpha():
+                vat_prefix, vat_number = "", vat
             self._check_vat_number(
                 vat_prefix or self.country_id.code.lower(), vat_number
             )
-        InvoiceXpress = self.env["account.invoicexpress"]
-        company = company or self.company_id or self.env.company
+        company = journal.company_id
+        InvoiceXpress = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress", company=company
+        )
         partner = self.with_company(company)
         doctype = "client"
 
         if not partner.invoicexpress_code:
             partner.invoicexpress_code = f"ODOO-{partner.ref or partner.id}"
-        vals = partner._prepare_invoicexpress_vals()
+        vals = partner._prepare_invoicexpress_vals(company=company)
 
         # Find existing client by code
-        response = InvoiceXpress.call(
-            company,
+        response = InvoiceXpress._call(
+            journal,
             f"{doctype}s/find-by-code.json",
             "GET",
             params={"client_code": vals["code"]},
@@ -73,8 +84,8 @@ class ResPartner(models.Model):
         )
         # Create if missing: POST /clients.json
         if response.status_code == 404:
-            response = InvoiceXpress.call(
-                company,
+            response = InvoiceXpress._call(
+                journal,
                 f"{doctype}s.json",
                 "POST",
                 payload={"client": vals},
@@ -88,12 +99,12 @@ class ResPartner(models.Model):
                 new_code = f"ODOO-{partner.ref or partner.id}-{partner.vat or ''}"
                 if code != new_code:
                     partner.invoicexpress_code = new_code
-                    return partner.set_invoicexpress_contact(company=company)
+                    return partner.set_invoicexpress_contact(journal=journal)
 
             # Update: PUT /clients/$(client-id).json
             client_id = values.get("id")
-            response = InvoiceXpress.call(
-                company,
+            response = InvoiceXpress._call(
+                journal,
                 f"{doctype}s/{client_id}.json",
                 "PUT",
                 payload={"client": vals},

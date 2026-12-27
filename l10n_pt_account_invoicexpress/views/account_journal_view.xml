@@ -1,16 +1,77 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record model="ir.ui.view" id="view_account_journal_form">
+    <record id="view_account_journal_form" model="ir.ui.view">
         <field name="name">Journal Form: add Invoicexpress</field>
         <field name="model">account.journal</field>
-        <field name="inherit_id" ref="account.view_account_journal_form" />
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.view_account_journal_form"
+        />
         <field name="arch" type="xml">
-            <page name="advanced_settings" position="inside">
-                <group string="Invoicexpress" invisible="type != 'sale'">
-                    <field name="invoicexpress_doc_type" />
-                    <field name="use_invoicexpress" groupe="base.group_no_one" />
-                </group>
-            </page>
+            <field name="l10n_pt_doc_provider_id" position="after">
+                <field name="invoicexpress_provider_code" invisible="1" />
+                <field
+                    name="invoicexpress_doc_type"
+                    invisible="invoicexpress_provider_code != 'invoicexpress'"
+                />
+            </field>
+            <!-- InvoiceXpress journals pick a series instead of the
+                 per-type legacy pins; the family resolves the typed
+                 series inside it. -->
+            <xpath
+                expr="//field[@name='l10n_pt_doc_series_family_id']"
+                position="before"
+            >
+                <field name="invoicexpress_series_family_review" invisible="1" />
+                <div
+                    class="alert alert-warning"
+                    colspan="2"
+                    invisible="not invoicexpress_series_family_review"
+                >Review the previous journal series configuration and select a series before issuing documents.</div>
+            </xpath>
+            <xpath
+                expr="//field[@name='l10n_pt_doc_series_family_id']"
+                position="attributes"
+            >
+                <attribute name="string">Series</attribute>
+                <attribute
+                    name="invisible"
+                >type != 'sale' or invoicexpress_provider_code != 'invoicexpress'</attribute>
+            </xpath>
+            <xpath
+                expr="//field[@name='l10n_pt_doc_series_invoice_id']"
+                position="attributes"
+            >
+                <attribute
+                    name="invisible"
+                >type != 'sale' or not l10n_pt_doc_provider_id or invoicexpress_provider_code == 'invoicexpress'</attribute>
+            </xpath>
+            <xpath
+                expr="//field[@name='l10n_pt_doc_series_credit_note_id']"
+                position="attributes"
+            >
+                <attribute
+                    name="invisible"
+                >type != 'sale' or not l10n_pt_doc_provider_id or invoicexpress_provider_code == 'invoicexpress'</attribute>
+            </xpath>
+            <xpath
+                expr="//field[@name='l10n_pt_doc_series_debit_note_id']"
+                position="attributes"
+            >
+                <attribute
+                    name="invisible"
+                >type != 'sale' or not l10n_pt_doc_provider_id or invoicexpress_provider_code == 'invoicexpress'</attribute>
+            </xpath>
+            <!-- Receipts follow the invoice's family automatically; the
+                 standalone bank journal keeps its own pin. -->
+            <xpath
+                expr="//field[@name='l10n_pt_doc_series_receipt_id']"
+                position="attributes"
+            >
+                <attribute
+                    name="invisible"
+                >type not in ('sale', 'bank') or not l10n_pt_doc_provider_id or (type == 'sale' and invoicexpress_provider_code == 'invoicexpress')</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>

@@ -1,94 +1,203 @@
 # Copyright (C) 2021 Open Source Integrators
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-import uuid
+import re
 
-from markupsafe import Markup
+from lxml import html as lxml_html
 
 from odoo import api, exceptions, fields, models
+
+from odoo.addons.account.tools.after_commit import after_commit
+
+# Free-text invoice lines are issued on a dedicated item: the API has
+# no text lines, so the text goes into ``description`` at zero price,
+# mirroring the FaturaCerto adapter.
+TEXT_LINE_TYPES = ("line_note", "line_section", "line_subsection")
+TEXT_ITEM_NAME = "Text"
+TEXT_ITEM_MAX_DESCRIPTION = 200
+
+
+def _html_to_api_text(html):
+    """Plain text for the InvoiceXpress API.
+
+    Line names are HTML fields: the sanitizer serializes markup and
+    entities (e.g. the non-breaking space ``format_amount`` inserts
+    before the currency symbol becomes a literal ``&nbsp;``).
+    ``html2plaintext`` is email-oriented and decorates emphasis with
+    markdown markers, so the flattening is done here: block-level
+    markup becomes line breaks, inline tags vanish, entities are
+    decoded, and the non-breaking space normalizes to a regular one —
+    it is a presentation detail meaningless in the API text.
+    """
+    if not (html and html.strip()):
+        return ""
+    text = re.sub(r"<br\s*/?>", "\n", html)
+    text = re.sub(r"</(?:p|div|li|h[1-6])\s*>", "\n", text)
+    text = lxml_html.fromstring(text).text_content()
+    text = text.replace("\xa0", " ")
+    lines = (line.strip() for line in text.splitlines())
+    return "\n".join(line for line in lines if line)
 
 
 class AccountMove(models.Model):
     _inherit = "account.move"
 
-    @api.depends("restrict_mode_hash_table", "state")
-    def _compute_show_reset_to_draft_button(self):
-        super()._compute_show_reset_to_draft_button()
-        # InvoiceXpress generated invoices can't be set to Draft
-        self.filtered("invoicexpress_id").write({"show_reset_to_draft_button": False})
-        return
-
-    @api.depends("move_type", "journal_id.use_invoicexpress")
-    def _compute_can_invoicexpress(self):
-        for invoice in self:
-            invoice.can_invoicexpress = (
-                invoice.journal_id.use_invoicexpress and invoice.is_sale_document()
-            )
-
-    @api.depends("can_invoicexpress", "company_id.invoicexpress_template_id")
-    def _compute_can_invoicexpress_email(self):
-        for invoice in self:
-            invoice.can_invoicexpress_email = (
-                invoice.can_invoicexpress
-                and invoice.company_id.invoicexpress_template_id
-            )
-
-    @api.depends("move_type", "journal_id", "partner_shipping_id")
-    def _compute_invoicexpress_doc_type(self):
-        """
-        The type of document to create: invoices, invoice_receipts,
-        simplified_invoices, vat_moss_invoices, credit_notes or debit_notes.
-        """
-        invoices = self.filtered("journal_id.use_invoicexpress")
-        for invoice in invoices:
-            doctype = invoice.journal_id.invoicexpress_doc_type
-            if not doctype or doctype == "none":
-                res = None
-            elif invoice.move_type == "out_refund":
-                res = "credit_note"
-            else:
-                res = doctype
-            invoice.invoicexpress_doc_type = res
-
-    journal_type = fields.Selection(
-        related="journal_id.type", string="Journal Type", readonly=True
+    invoicexpress_provider_code = fields.Selection(
+        related="l10n_pt_doc_provider_id.code"
     )
-    invoicexpress_id = fields.Char("InvoiceXpress ID", copy=False, readonly=True)
-    invoicexpress_permalink = fields.Char(
-        "InvoiceXpress Doc Link", copy=False, readonly=True
+    invoicexpress_tax_exemption = fields.Char(
+        string="InvoiceXpress VAT Exemption",
+        compute="_compute_invoicexpress_tax_exemption",
     )
-    can_invoicexpress = fields.Boolean(compute="_compute_can_invoicexpress")
-    can_invoicexpress_email = fields.Boolean(compute="_compute_can_invoicexpress_email")
-
-    invoicexpress_doc_type = fields.Selection(
-        [
-            ("invoice", "Invoice"),
-            ("invoice_receipt", "Invoice and Receipt"),
-            ("simplified_invoice", "Simplified Invoice"),
-            ("vat_moss_invoice", "Europe VAT MOSS Invoice"),
-            ("vat_moss_credit_note", "Europe VAT MOSS Credit Note"),
-            ("debit_note", "Debit Note"),
-            ("credit_note", "Credit Note"),
-        ],
-        compute="_compute_invoicexpress_doc_type",
-        store=True,
-        readonly=False,
+    invoicexpress_remote_doc_type = fields.Char(
+        string="InvoiceXpress Remote Document Type",
         copy=False,
-        help="Select the type of legal invoice document"
-        " to be created by InvoiceXpress."
-        " If unset, InvoiceXpress will not be used.",
+        readonly=True,
+        help="Provider-side document vocabulary used for remote calls; "
+        "differs from the AT code for legacy VAT MOSS documents.",
     )
+    invoicexpress_draft_id = fields.Char(
+        string="InvoiceXpress Draft ID",
+        copy=False,
+        readonly=True,
+        help="Remote draft document mirrored for print previews; "
+        "finalized in place at issuance or deleted remotely when the "
+        "invoice is cancelled or deleted.",
+    )
+    invoicexpress_draft_account = fields.Char(
+        string="InvoiceXpress Draft Account",
+        copy=False,
+        readonly=True,
+    )
+    invoicexpress_draft_doc_type = fields.Char(
+        string="InvoiceXpress Draft Document Type",
+        copy=False,
+        readonly=True,
+    )
+    invoicexpress_issued_account = fields.Char(
+        string="Issuing InvoiceXpress Account",
+        readonly=True,
+        copy=False,
+    )
+    invoicexpress_family_controls_series = fields.Boolean(
+        string="Series Controlled by Family",
+        compute="_compute_invoicexpress_family_controls_series",
+    )
+
+    @api.depends(
+        "l10n_pt_doc_provider_id",
+        "l10n_pt_doc_type",
+        "journal_id.l10n_pt_doc_series_family_id",
+        "reversed_entry_id.l10n_pt_doc_series_id.family_id",
+        "debit_origin_id.l10n_pt_doc_series_id.family_id",
+    )
+    def _compute_invoicexpress_family_controls_series(self):
+        for move in self:
+            move.invoicexpress_family_controls_series = bool(
+                move.l10n_pt_doc_provider_id.code == "invoicexpress"
+                and (
+                    move.journal_id.l10n_pt_doc_series_family_id
+                    or move._l10n_pt_account_series_family(move.l10n_pt_doc_type)
+                )
+            )
+
+    def _l10n_pt_doc_series_for(self, doc_type):
+        self.ensure_one()
+        if self.l10n_pt_doc_provider_id.code == "invoicexpress":
+            if self.journal_id.invoicexpress_series_family_review:
+                raise exceptions.UserError(
+                    self.env._(
+                        "Select a series family on journal %(journal)s "
+                        "before issuing fiscal documents.",
+                        journal=self.journal_id.display_name,
+                    )
+                )
+            family = self._l10n_pt_account_series_family(doc_type)
+            if family:
+                if (
+                    family.provider_id != self.l10n_pt_doc_provider_id
+                    or family.company_id != self.company_id
+                ):
+                    raise exceptions.UserError(
+                        self.env._(
+                            "The series family does not belong to this "
+                            "document's provider and company."
+                        )
+                    )
+                return self.l10n_pt_doc_provider_id._invoicexpress_collection_series(
+                    self.company_id, family.remote_code, family.name, doc_type
+                )
+            if self.journal_id.l10n_pt_doc_series_family_id:
+                # A correction of an issued invoice with no recorded
+                # family must not pick up the new journal family.
+                return (
+                    self.l10n_pt_doc_series_id
+                    if self.l10n_pt_doc_series_id.provider_id
+                    == self.l10n_pt_doc_provider_id
+                    else self.env["l10n_pt.fiscal.series"]
+                )
+        return super()._l10n_pt_doc_series_for(doc_type)
+
+    def _invoicexpress_clear_draft(self):
+        self.write(
+            {
+                "invoicexpress_draft_id": False,
+                "invoicexpress_draft_account": False,
+                "invoicexpress_draft_doc_type": False,
+            }
+        )
+
+    def button_cancel(self):
+        res = super().button_cancel()
+        # Draft previews mirror remotely: cancelling the invoice deletes
+        # the remote draft. Best-effort — a provider outage must never
+        # block the local cancel.
+        for move in self.filtered(lambda m: m.invoicexpress_draft_id):
+            provider = move._l10n_pt_provider()
+            if provider and provider.code == "invoicexpress":
+                provider._delete_remote_draft(move)
+        return res
+
+    def unlink(self):
+        # Draft previews mirror remotely: deleting the invoice deletes
+        # the remote draft — before the local rows go, while the remote
+        # ids are still readable. Best-effort, as on cancel.
+        for move in self.filtered(lambda m: m.invoicexpress_draft_id):
+            provider = move._l10n_pt_provider()
+            if provider and provider.code == "invoicexpress":
+                provider._delete_remote_draft(move)
+        return super().unlink()
+
+    @api.depends(
+        "invoice_line_ids.display_type",
+        "invoice_line_ids.tax_ids.amount",
+        "invoice_line_ids.tax_ids.amount_type",
+        "invoice_line_ids.tax_ids.l10n_pt_tax_exemption_reason",
+    )
+    def _compute_invoicexpress_tax_exemption(self):
+        for move in self:
+            codes = move._get_invoicexpress_exemption_codes()
+            move.invoicexpress_tax_exemption = codes[0] if len(codes) == 1 else False
+
+    def _get_invoicexpress_exemption_codes(self):
+        taxes = self._get_invoicexpress_product_lines().tax_ids.filtered(
+            lambda tax: tax.amount_type != "group" and tax.amount == 0
+        )
+        return sorted(set(taxes.mapped("l10n_pt_tax_exemption_reason")) - {False})
+
+    def _get_invoicexpress_product_lines(self):
+        return self.invoice_line_ids.filtered(
+            lambda line: line.display_type == "product"
+        )
 
     @api.constrains("journal_id", "company_id")
     def _check_invoicexpress_doctype_config(self):
-        """
-        Ensure Journal configuration was not forgotten.
-        """
-        sale_invoices = self.filtered(lambda x: x.journal_id.type == "sale")
-        for invoice in sale_invoices:
-            journal_doctype = invoice.journal_id.invoicexpress_doc_type
-            has_invoicexpress = invoice.company_id.has_invoicexpress
-            if not journal_doctype and has_invoicexpress:
+        # Ensure Journal configuration was not forgotten.
+        for invoice in self.filtered(lambda x: x.journal_id.type == "sale"):
+            if (
+                invoice.journal_id.l10n_pt_doc_provider_id.code == "invoicexpress"
+                and not invoice.journal_id.invoicexpress_doc_type
+            ):
                 raise exceptions.UserError(
                     self.env._(
                         "Journal %(journal)s is missing the InvoiceXpress"
@@ -97,277 +206,288 @@ class AccountMove(models.Model):
                     )
                 )
 
-    @api.model
-    def _get_invoicexpress_prefix(self, doctype):
-        return {
-            "invoice": "FT",
-            "invoice_receipt": "FR",
-            "simplified_invoice": "FS",
-            "vat_moss_invoice": "FVM",
-            # vat_moss_credit_note does not have a prefix!
-            "credit_note": "NC",
-            "debit_note": "ND",
-        }.get(doctype)
+    def _get_invoicexpress_issue_lines(self):
+        """Lines sent to InvoiceXpress, in document order.
+
+        Product documents carry product lines plus non-empty text
+        lines; rectificativos (NC/ND) carry product lines only,
+        mirroring the FaturaCerto adapter.
+        """
+        # invoice_line_ids is unordered (comodel _order); the document
+        # sequence is what the user sees on the invoice.
+        lines = self.invoice_line_ids.sorted(key=lambda line: (line.sequence, line.id))
+        if self.l10n_pt_doc_type in ("NC", "ND"):
+            return lines.filtered(lambda line: line.display_type == "product")
+        return lines.filtered(
+            lambda line: (
+                line.display_type == "product"
+                or (line.display_type in TEXT_LINE_TYPES and (line.name or "").strip())
+            )
+        )
 
     def _prepare_invoicexpress_lines(self):
         # FIXME: set user lang, based on country?
-        lines = self.invoice_line_ids.filtered(
-            lambda x: x.display_type not in ("line_section", "line_note")
-        )
+        lines = self._get_invoicexpress_issue_lines()
         # Ensure Taxes are created on InvoiceXpress
-        lines.mapped("tax_ids").action_invoicexpress_tax_create()
+        lines.mapped("tax_ids").action_invoicexpress_tax_create(journal=self.journal_id)
+        # Text lines carry no tax of their own; they mirror the first
+        # product line's tax — the value is zero either way.
+        reference_tax = lines.filtered(lambda line: line.display_type == "product")[
+            :1
+        ].tax_ids[:1]
         items = []
         for line in lines:
-            tax = line.tax_ids[:1]
-            # If not tax set, force zero VAT
-            tax_detail = {"name": tax.name or "IVA0", "value": tax.amount or 0.0}
-            # Because InvoiceXpress expects unit_price in EUR,
-            # check if we need to convert
-            # line currency to company currency
-            # (company should use EUR as default currency)
-            if line.currency_id == line.company_id.currency_id:
-                price_unit = line.price_unit
+            if line.display_type == "product":
+                items.append(line._prepare_invoicexpress_line())
             else:
-                price_unit = line.currency_id._convert(
-                    line.price_unit,
-                    line.company_id.currency_id,
-                    line.company_id,
-                    line.move_id.invoice_date
-                    or line.move_id.date
-                    or fields.Date.context_today(line),
-                )
-            items.append(
-                {
-                    "name": line.product_id.default_code
-                    or line.product_id.display_name,
-                    "description": line._get_invoicexpress_descr(),
-                    "unit_price": price_unit,
-                    "quantity": line.quantity,
-                    "discount": line.discount,
-                    "tax": tax_detail,
-                }
-            )
+                items.append(line._prepare_invoicexpress_text_line(reference_tax))
         return items
 
     def _get_invoicexpress_partner(self):
         # Hook to customize the "client" values to use
         return self.commercial_partner_id
 
-    def _prepare_invoicexpress_vals(self):
+    def _prepare_invoicexpress_vals(self, *, config=None):
         self.ensure_one()
-        if not self.invoice_date and self.invoice_date_due:
-            raise exceptions.UserError(
-                self.env._("Kindly add the invoice date and invoice due date.")
-            )
+        self._validate_invoicexpress_nonnegative_lines()
+        exempt_code = self._validate_invoicexpress_tax_exemption()
+        # invoice_date may be empty on documents posted outside the
+        # standard flow; the accounting date is the effective fallback,
+        # matching ``_l10n_pt_record_issued_invoice``.
+        invoice_date = self.invoice_date or self.date or fields.Date.context_today(self)
+        invoice_date_due = self.invoice_date_due or invoice_date
+        debit_origin = (
+            self.debit_origin_id
+            if self.move_type == "out_invoice"
+            else self.env["account.move"]
+        )
+        debit_reference = (
+            self._prepare_invoicexpress_debit_reference(debit_origin)
+            if debit_origin or self.l10n_pt_doc_type == "ND"
+            else {}
+        )
+        sequence_id = None
+        provider = self.l10n_pt_doc_provider_id
+        if provider.code == "invoicexpress":
+            sequence_id = provider._resolve_document_sequence_id(self, config=config)
         customer = self._get_invoicexpress_partner()
-        customer_vals = customer.set_invoicexpress_contact(company=self.company_id)
+        customer_vals = customer.set_invoicexpress_contact(journal=self.journal_id)
         items = self._prepare_invoicexpress_lines()
-        proprietary_uid = "ODOO" + str(uuid.uuid4()).replace("-", "")
+        # Deterministic idempotency key: a repost after a mid-issuance
+        # failure resends the same uid instead of minting a duplicate.
+        proprietary_uid = f"ODOO-{self.id}"
         invoice_data = {
             "invoice": {
-                "date": self.invoice_date.strftime("%d/%m/%Y"),
-                "due_date": self.invoice_date_due.strftime("%d/%m/%Y"),
+                "date": invoice_date.strftime("%d/%m/%Y"),
+                "due_date": invoice_date_due.strftime("%d/%m/%Y"),
                 "reference": self.ref or "",
+                **debit_reference,
                 "client": customer_vals,
-                "observations": self.narration or "",
+                # The provider's notes field is plain text; narration is
+                # HTML (terms, transport mentions), so convert — tags
+                # must never leak onto the fiscal document.
+                "observations": _html_to_api_text(self.narration),
                 "items": items,
             },
             "proprietary_uid": proprietary_uid,
         }
-        exempt_code = self.l10npt_vat_exempt_reason.code
+        if sequence_id:
+            invoice_data["invoice"]["sequence_id"] = sequence_id
         if exempt_code:
             invoice_data["invoice"]["tax_exemption"] = exempt_code
         if self.company_id.currency_id != self.currency_id:
-            currency_rate = self.env["res.currency"]._get_conversion_rate(
-                self.company_id.currency_id,
-                self.currency_id,
-                self.company_id,
-                self.invoice_date,
-            )
+            currency_rate = self._get_invoicexpress_currency_rate(invoice_date)
             invoice_data["invoice"].update(
                 {"currency_code": self.currency_id.name, "rate": str(currency_rate)}
             )
-        doctype = self.invoicexpress_doc_type
-        if doctype in ("credit_note", "debit_note"):
+        if self.l10n_pt_doc_type == "NC":
             # For standalone credit notes (invoices created outside InvoiceXpress)
             # Use ref field for it contains the invoice series/number
-            if self.ref and not self.reversed_entry_id.invoicexpress_id:
+            reversed_entry = self.reversed_entry_id
+            owner_invoice_num = (
+                reversed_entry.l10n_pt_doc_id
+                if reversed_entry.l10n_pt_doc_provider_id.code == "invoicexpress"
+                else False
+            )
+            if self.ref and not owner_invoice_num:
                 invoice_data["raw_owner_invoice"] = self.ref
             # For credit notes referencing invoices created in InvoiceXpress
-            else:
-                owner_invoice_num = self.reversed_entry_id.invoicexpress_id
-                if owner_invoice_num:
-                    invoice_data["invoice"]["owner_invoice_id"] = owner_invoice_num
+            elif owner_invoice_num:
+                invoice_data["invoice"]["owner_invoice_id"] = owner_invoice_num
         return invoice_data
 
-    def _update_invoicexpress_status(self):
-        inv_xpress_link_name = self.env._("View Document")
-        inv_xpress_link = self.env._(
-            "<a class='btn btn-info mr-2' target='new' href=%(link)s>%(name)s</a>",
-            link=self.invoicexpress_permalink,
-            name=inv_xpress_link_name,
-        )
-        msg = self.env._(
-            "InvoiceXpress record has been created for this invoice:"
-            "<ul><li>InvoiceXpress Id: %(inv_xpress_id)s</li>"
-            "<li>%(inv_xpress_link)s</li></ul>",
-            inv_xpress_id=self.invoicexpress_id,
-            inv_xpress_link=inv_xpress_link,
-        )
-        self.message_post(body=Markup(msg))
+    def _get_invoicexpress_currency_rate(self, date):
+        """Company→document currency rate sent to InvoiceXpress.
 
-    def action_create_invoicexpress_invoice(self):
-        InvoiceXpress = self.env["account.invoicexpress"]
-        for invoice in self.filtered("can_invoicexpress"):
-            doctype = invoice.invoicexpress_doc_type
-            if not doctype:
-                raise exceptions.UserError(
-                    self.env._("Invoice is missing the InvoiceXpress document type!")
-                )
-            payload = invoice._prepare_invoicexpress_vals()
-            response = InvoiceXpress.call(
-                invoice.company_id, f"{doctype}s.json", "POST", payload=payload
-            ).json()
-            values = response.get(doctype)
-            if not values:
-                raise exceptions.UserError(
-                    self.env._(
-                        "Something went wrong: the InvoiceXpress response looks empty."
-                    )
-                )
-            invoice.invoicexpress_id = values.get("id")
-            invoice.invoicexpress_permalink = values.get("permalink")
-            response1 = InvoiceXpress.call(
-                invoice.company_id,
-                f"{doctype}s/{invoice.invoicexpress_id}/change-state.json",
-                "PUT",
-                payload={"invoice": {"state": "finalized"}},
-                raise_errors=True,
-            ).json()
-            values1 = response1.get(doctype)
-            seqnum = values1 and values1.get("inverted_sequence_number")
-            if not seqnum:
-                raise exceptions.UserError(
-                    self.env._(
-                        "Something went wrong: the InvoiceXpress response"
-                        " is missing a sequence number."
-                    )
-                )
-            prefix = self._get_invoicexpress_prefix(doctype)
-            invx_number = f"{prefix} {seqnum}" if prefix else seqnum
-            if invoice.payment_reference == invoice.name:
-                invoice.payment_reference = invx_number
-            invoice.name = invx_number
-            invoice._update_invoicexpress_status()
-
-    def _prepare_invoicexpress_email_vals(self, ignore_no_config=False):
+        Honors a manually overridden ``invoice_currency_rate`` so the
+        certified document matches the amounts Odoo booked; falls back
+        to the market rate at ``date``.
+        """
         self.ensure_one()
-        template_id = self.company_id.invoicexpress_template_id
-        if not template_id and not ignore_no_config:
+        if self.invoice_currency_rate:
+            return self.invoice_currency_rate
+        return self.env["res.currency"]._get_conversion_rate(
+            self.company_id.currency_id,
+            self.currency_id,
+            self.company_id,
+            date,
+        )
+
+    def _prepare_invoicexpress_debit_reference(self, origin):
+        if not origin or origin.state != "posted":
             raise exceptions.UserError(
                 self.env._(
-                    "Please configure the InvoiceXpress email template"
-                    " at Settings > General Setting, InvoiceXpress section"
+                    "An InvoiceXpress debit note must be linked to a posted "
+                    "original document."
                 )
             )
-        values = template_id._generate_template(
-            [self.id], ["subject", "body_html", "email_to", "email_cc"]
-        )[self.id]
-        if not values.get("email_to") and not ignore_no_config:
+        if self.l10n_pt_doc_type != "ND":
             raise exceptions.UserError(
-                self.env._("No address to send invoice email to.")
+                self.env._(
+                    "Set the legal document type to debit note for an "
+                    "InvoiceXpress debit note."
+                )
             )
-        email_data = None
-        if template_id and values["email_to"]:
-            email_data = {
-                "message": {
-                    "client": {"email": values["email_to"], "save": "0"},
-                    "cc": values["email_cc"],
-                    "subject": values["subject"],
-                    "body": values["body_html"],
-                }
-            }
-        return email_data
-
-    def action_send_invoicexpress_email(self, ignore_no_config=False):
-        InvoiceXpress = self.env["account.invoicexpress"]
-        for invoice in self.filtered("can_invoicexpress_email"):
-            if not invoice.invoicexpress_id:
+        if origin.l10n_pt_doc_provider_id.code == "invoicexpress":
+            # Credentials are company-scoped: a debit note can only link
+            # an original issued on the same company's InvoiceXpress
+            # account.
+            if not origin.l10n_pt_doc_id or origin.company_id != self.company_id:
                 raise exceptions.UserError(
                     self.env._(
-                        "Invoice %(invoice)s is not registered in InvoiceXpress yet.",
-                        invoice=invoice.name,
+                        "The original document must have been issued by the "
+                        "same InvoiceXpress account."
                     )
                 )
-            doctype = invoice.invoicexpress_doc_type
-            endpoint = f"{doctype}s/{invoice.invoicexpress_id}/email-document.json"
-            payload = invoice._prepare_invoicexpress_email_vals(ignore_no_config)
-            if payload:
-                InvoiceXpress.call(invoice.company_id, endpoint, "PUT", payload=payload)
-                msg = self.env._(
-                    "Email sent by InvoiceXpress:"
-                    "<ul><li>To: %(email)s</li><li>Cc: %(cc)s</li></ul>",
-                    email=payload["message"]["client"]["email"],
-                    cc=payload["message"].get("cc", ""),
-                )
-                invoice.message_post(body=Markup(msg))
+            return {"owner_invoice_id": origin.l10n_pt_doc_id}
+        return {"raw_owner_invoice": origin.l10n_pt_doc_number or origin.name}
 
-    def _post(self, soft=True):
-        res = super()._post(soft=soft)
-        for invoice in self:
-            if not invoice.invoicexpress_id:
-                invoice._check_invoicexpress_doctype_config()
-                invoice.action_create_invoicexpress_invoice()
-                invoice.action_send_invoicexpress_email(ignore_no_config=True)
-        return res
-
-    def _track_subtype(self, init_values):
-        res = super()._track_subtype(init_values)
-        if "payment_state" in init_values and self.payment_state == "paid":
-            for invoice in self:
-                if invoice.invoicexpress_id:
-                    invoice._mark_invoice_paid()
-        return res
-
-    def _mark_invoice_paid(self):
-        InvoiceXpress = self.env["account.invoicexpress"]
-        for invoice in self.filtered("can_invoicexpress"):
-            doctype = invoice.invoicexpress_doc_type
-            if not doctype:
-                raise exceptions.UserError(
-                    self.env._("Invoice is missing the InvoiceXpress document type!")
-                )
-            response = InvoiceXpress.call(
-                invoice.company_id,
-                f"{doctype}s/{invoice.invoicexpress_id}/change-state.json",
-                "PUT",
-                payload={"invoice": {"state": "settled"}},
-                raise_errors=True,
-            ).json()
-            values = response.get(doctype)
-            seqnum = values and values.get("inverted_sequence_number")
-            if not seqnum:
+    def _validate_invoicexpress_nonnegative_lines(self):
+        for line in self._get_invoicexpress_product_lines():
+            if line.price_unit < 0 or line.quantity < 0:
                 raise exceptions.UserError(
                     self.env._(
-                        "Something went wrong: the InvoiceXpress response"
-                        " is missing a sequence number."
+                        "InvoiceXpress does not accept a negative unit price or "
+                        "quantity on line %(line)s.",
+                        line=line.name,
                     )
                 )
-            msg = self.env._("InvoiceXpress record has been modified to Paid.")
-            self.message_post(body=Markup(msg))
+
+    def _validate_invoicexpress_tax_exemption(self):
+        codes = self._get_invoicexpress_exemption_codes()
+        if len(codes) > 1:
+            raise exceptions.UserError(
+                self.env._(
+                    "InvoiceXpress accepts one VAT exemption reason per document. "
+                    "Split this invoice: its lines use %(codes)s.",
+                    codes=", ".join(codes),
+                )
+            )
+        for line in self._get_invoicexpress_product_lines():
+            tax = line.tax_ids
+            if len(tax) != 1 or tax.amount_type == "group":
+                raise exceptions.UserError(
+                    self.env._(
+                        "InvoiceXpress requires one tax per invoice line. "
+                        "Set a single tax on %(line)s.",
+                        line=line.name,
+                    )
+                )
+            if tax.amount == 0 and not tax.l10n_pt_tax_exemption_reason:
+                raise exceptions.UserError(
+                    self.env._(
+                        "Set a VAT exemption reason on the zero-rate tax %(tax)s "
+                        "before sending this invoice to InvoiceXpress.",
+                        tax=tax.display_name,
+                    )
+                )
+        return codes[0] if codes else False
+
+    def _compute_payment_state(self):
+        # payment_state is a stored computed field: its transitions never pass
+        # through write(), so the settle hook lives here. The provider call is
+        # deferred to after commit — the remote side must only hear about a
+        # payment that actually persisted.
+        previous = {move.id: move.payment_state for move in self}
+        res = super()._compute_payment_state()
+        for move in self:
+            if move.payment_state == "paid" and previous.get(move.id) != "paid":
+                move._l10n_pt_settle_document()
+        return res
+
+    @after_commit
+    def _l10n_pt_settle_document(self):
+        self.ensure_one()
+        if not self.l10n_pt_doc_id:
+            return
+        # Sale invoices must not settle through this state change, because
+        # the provider mints its own full-amount receipt on settlement,
+        # blind to credit notes and advances: receiptable invoices (FT/ND)
+        # are liquidated by the RG receipts issued for their payments, and
+        # FR/FS are born settled at issuance. Firing here would both block
+        # the receipt flow and double-receipt whatever credit notes already
+        # covered. The state change is kept only for credit notes, which
+        # the receipt flow does not cover. VAT MOSS invoices follow the
+        # same rule: their remote endpoint family is a tax-reporting
+        # vocabulary, not a different document kind.
+        receipt_types = self.env["account.payment"]._l10n_pt_receipt_doc_types
+        if self.l10n_pt_doc_type in receipt_types + ("FR", "FS"):
+            return
+        provider = self._l10n_pt_provider()
+        if provider is not None and provider.code == "invoicexpress":
+            provider._settle_document(self)
 
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
+    def _prepare_invoicexpress_line(self):
+        self.ensure_one()
+        company = self.company_id
+        price_unit = self.price_unit
+        # InvoiceXpress expects unit prices in EUR; use the company currency.
+        if self.currency_id != company.currency_id:
+            move = self.move_id
+            rate = move._get_invoicexpress_currency_rate(
+                move.invoice_date or move.date or fields.Date.context_today(self)
+            )
+            price_unit = price_unit / rate
+        tax = self.tax_ids
+        return {
+            "name": self.product_id.default_code or self.product_id.display_name,
+            "description": self._get_invoicexpress_descr(),
+            "unit_price": price_unit,
+            "quantity": self.quantity,
+            "discount": self.discount,
+            "tax": {"name": tax.name, "value": tax.amount},
+        }
+
+    def _prepare_invoicexpress_text_line(self, tax_line):
+        """Zero-price item carrying a section/note text line.
+
+        The API has no text lines, so the text rides a dedicated item
+        at quantity 1 and price 0; ``tax_line`` mirrors the document's
+        first product line tax.
+        """
+        self.ensure_one()
+        item = {
+            "name": TEXT_ITEM_NAME,
+            "description": _html_to_api_text(self.name)[:TEXT_ITEM_MAX_DESCRIPTION],
+            "unit_price": 0,
+            "quantity": 1,
+            "discount": 0,
+        }
+        if tax_line:
+            item["tax"] = {"name": tax_line.name, "value": tax_line.amount}
+        return item
+
     def _get_invoicexpress_descr(self):
-        """
-        Remove Odoo product code from description,
-        since it is already presented in a the Code column
-        """
-        res = self.name
+        # Remove the Odoo product code from the description, since it
+        # is already presented in the Code column; line names are HTML,
+        # so the text is flattened for the API before the prefix strip.
+        res = _html_to_api_text(self.name)
         ref = self.product_id.default_code
         prefix = f"[{ref}] "
-        if ref and self.name.startswith(prefix):
-            res = self.name[len(prefix) :]
+        if ref and res.startswith(prefix):
+            res = res[len(prefix) :]
         return res
