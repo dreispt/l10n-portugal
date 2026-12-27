@@ -16,13 +16,49 @@ msgstr ""
 "X-Generator: Weblate 5.10.4\n"
 
 #. module: l10n_pt_stock_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_invoicexpress.res_config_settings_view_form
+msgid ""
+"Automatic issues at picking validation. On Print\n"
+"                        issues when the delivery slip is printed. Manual\n"
+"                        requires the explicit action and blocks printing\n"
+"                        until then."
+msgstr ""
+"Em modo Automático, o documento é emitido ao validar a entrega. Em Ao "
+"imprimir, é emitido ao imprimir a guia de entrega. No modo Manual, é "
+"necessário emiti-lo explicitamente antes de imprimir."
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_stock_invoicexpress.field_res_config_settings__invoicexpress_guide_policy
+msgid ""
+"Automatic: issue at picking validation, blocking on failure, and poll the "
+"PDF. On Print: printing the delivery slip issues the guide best-effort. "
+"Manual: guides are only issued through the explicit action and printing is "
+"blocked until then."
+msgstr ""
+"Automático: emite ao validar a transferência, bloqueando em caso de falha, e"
+" consulta o PDF. Ao Imprimir: imprimir a guia de remessa emite a guia da "
+"melhor forma possível. Manual: as guias só são emitidas através da ação "
+"explícita e a impressão fica bloqueada até lá."
+
+#. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Cannot cancel the remote document of %(doc)s: %(type)s is not a supported "
 "InvoiceXpress transport type."
-msgstr "Não é possível anular o documento remoto de %(doc)s: %(type)s não é um tipo de documento de transporte InvoiceXpress suportado."
+msgstr ""
+"Não é possível anular o documento remoto de %(doc)s: %(type)s não é um tipo "
+"de documento de transporte InvoiceXpress suportado."
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking_type__invoicexpress_provider_code
+msgid "Code"
+msgstr "Código"
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_res_company
+msgid "Company"
+msgstr "Empresa"
 
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model,name:l10n_pt_stock_invoicexpress.model_res_config_settings
@@ -47,6 +83,12 @@ msgid "Display Name"
 msgstr "Nome a Exibir"
 
 #. module: l10n_pt_stock_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_res_config_settings__invoicexpress_guide_policy
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_invoicexpress.res_config_settings_view_form
+msgid "Guides"
+msgstr "Guias"
+
+#. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_l10n_pt_fiscal_provider__id
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_res_config_settings__id
@@ -64,11 +106,13 @@ msgid ""
 "If checked, the Unit of Measure will be included in the line descriptions "
 "sent to InvoiceXpress."
 msgstr ""
+"Se ativado, a unidade de medida é incluída nas descrições das linhas "
+"enviadas ao InvoiceXpress."
 
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking_type__invoicexpress_include_uom
 msgid "Include UoM in Descriptions"
-msgstr ""
+msgstr "Incluir a unidade de medida nas descrições"
 
 #. module: l10n_pt_stock_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_stock_invoicexpress.view_picking_form_invoicexpress
@@ -78,111 +122,40 @@ msgstr "InvoiceXpress"
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_move__l10npt_invoicexpress_tax_id
 msgid "InvoiceXpress Tax"
-msgstr ""
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_picking_type
-msgid "Picking Type"
-msgstr ""
+msgstr "Imposto do InvoiceXpress"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
-#: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
-msgid "Please set the country of the partner."
-msgstr "Por favor defina o país do parceiro."
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_move
-msgid "Stock Move"
-msgstr ""
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_stock_invoicexpress.field_stock_move__l10npt_invoicexpress_tax_id
-msgid "Tax used for the InvoiceXpress transport document line."
-msgstr ""
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_picking
-msgid "Transfer"
-msgstr "Transferência"
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__l10npt_transport_doc_due_date
-msgid "Transport Doc. Validity"
-msgstr "Validade Doc. Transporte"
-
-#. module: l10n_pt_stock_invoicexpress
-#. module: l10n_pt_stock_invoicexpress
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_invoicexpress.res_config_settings_view_form
-msgid ""
-"Automatic issues at picking validation. On Print\n"
-"                    issues when the delivery slip is printed. Manual\n"
-"                    requires the explicit action and blocks printing\n"
-"                    until then."
-msgstr ""
-"Automático emite na validação da transferência. Ao Imprimir emite quando a "
-"guia de transporte é impressa. Manual exige a ação explícita e bloqueia a "
-"impressão até lá."
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_stock_invoicexpress.field_res_config_settings__invoicexpress_guide_policy
-msgid ""
-"Automatic: issue at picking validation, blocking on failure, and poll the "
-"PDF. On Print: printing the delivery slip issues the guide best-effort. "
-"Manual: guides are only issued through the explicit action and printing is "
-"blocked until then."
-msgstr ""
-"Automático: emite ao validar a transferência, bloqueando em caso de falha, e"
-" consulta o PDF. Ao Imprimir: imprimir a guia de remessa emite a guia da "
-"melhor forma possível. Manual: as guias só são emitidas através da ação "
-"explícita e a impressão fica bloqueada até lá."
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking_type__invoicexpress_provider_code
-msgid "Code"
-msgstr "Código"
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_res_company
-msgid "Company"
-msgstr "Empresa"
-
-#. module: l10n_pt_stock_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_res_config_settings__invoicexpress_guide_policy
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_invoicexpress.res_config_settings_view_form
-msgid "Guides"
-msgstr "Guias"
-
-#. module: l10n_pt_stock_invoicexpress
-#. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid ""
 "InvoiceXpress accepts one VAT exemption reason per document. Split this "
 "transport document: its lines use %(codes)s."
 msgstr ""
+"O InvoiceXpress aceita um motivo de isenção de IVA por documento. Divida "
+"este documento de transporte: as suas linhas utilizam %(codes)s."
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "InvoiceXpress cannot issue %(type)s documents on %(picking)s."
 msgstr ""
+"O InvoiceXpress não pode emitir documentos do tipo %(type)s na transferência"
+" %(picking)s."
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "InvoiceXpress issues only transport documents (GT/GR/GD) on deliveries; "
 "%(type)s is not supported on operation type %(ptype)s."
 msgstr ""
+"O InvoiceXpress só emite documentos de transporte (GT/GR/GD) nas entregas. O"
+" tipo %(type)s não é compatível com o tipo de operação %(ptype)s."
 
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__invoicexpress_provider_code
 msgid "Invoicexpress Provider Code"
-msgstr ""
+msgstr "Código do fornecedor InvoiceXpress"
 
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__invoicexpress_issued_account
@@ -195,15 +168,34 @@ msgid "Legal Document Provider"
 msgstr "Provedor de Documentos Legais"
 
 #. module: l10n_pt_stock_invoicexpress
-#: model:ir.module.module,shortdesc:base.module_l10n_pt_stock_invoicexpress
-msgid "Portugal InvoiceXpress Legal Transport Documents"
-msgstr ""
+#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_picking_type
+msgid "Picking Type"
+msgstr "Tipo de Operação de Stock"
 
 #. module: l10n_pt_stock_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
+msgid "Please set the country of the partner."
+msgstr "Por favor defina o país do parceiro."
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.module.module,shortdesc:base.module_l10n_pt_stock_invoicexpress
+msgid "Portugal InvoiceXpress Legal Transport Documents"
+msgstr "Portugal - Documentos legais de transporte com InvoiceXpress"
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.module.module,summary:base.module_l10n_pt_stock_invoicexpress
+msgid ""
+"Portuguese legal transport and shipping documents (Guias de Transporte e "
+"Guias de Remessa) generated with InvoiceXpress"
+msgstr ""
+"Documentos legais de transporte portugueses (guias de transporte e guias de "
+"remessa) gerados com o InvoiceXpress"
+
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_move_line
 msgid "Product Moves (Stock Move Line)"
-msgstr ""
+msgstr "Movimentos de produtos (linha de movimento de stock)"
 
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,help:l10n_pt_stock_invoicexpress.field_stock_picking_type__invoicexpress_provider_code
@@ -216,332 +208,114 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid ""
 "Set a VAT exemption reason on the zero-rate taxes %(taxes)s before sending "
 "this transport document to InvoiceXpress."
 msgstr ""
+"Defina um motivo de isenção nos impostos à taxa zero %(taxes)s antes de "
+"enviar este documento de transporte ao InvoiceXpress."
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Something went wrong: the InvoiceXpress response is missing a sequence "
 "number."
-msgstr ""
+msgstr "A resposta do InvoiceXpress não inclui o número de sequência."
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Something went wrong: the InvoiceXpress response is missing the document id."
+msgstr "A resposta do InvoiceXpress não inclui o identificador do documento."
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_move
+msgid "Stock Move"
+msgstr "Movimento de stock"
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_stock_invoicexpress.field_stock_move__l10npt_invoicexpress_tax_id
+msgid "Tax used for the InvoiceXpress transport document line."
 msgstr ""
+"Imposto utilizado na linha do documento de transporte do InvoiceXpress."
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid ""
 "The %(role)s address of %(partner)s is missing %(fields)s — InvoiceXpress "
 "requires a complete address on both ends of the transport document."
 msgstr ""
+"A morada do %(role)s (%(partner)s) está incompleta: %(fields)s. O "
+"InvoiceXpress exige moradas completas para o remetente e o destinatário do "
+"documento de transporte."
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid "The document %(doc)s is not assigned to the InvoiceXpress provider."
-msgstr ""
+msgstr "O documento %(doc)s não está associado ao fornecedor InvoiceXpress."
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_picking
+msgid "Transfer"
+msgstr "Transferência"
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__l10npt_transport_doc_due_date
+msgid "Transport Doc. Validity"
+msgstr "Validade Doc. Transporte"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Validate the delivery before issuing the InvoiceXpress transport document."
 msgstr ""
+"Valide a entrega antes de emitir o documento de transporte do InvoiceXpress."
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "ZIP"
-msgstr ""
+msgstr "código postal"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "city"
-msgstr ""
+msgstr "localidade"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "country"
-msgstr ""
+msgstr "país"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "none"
-msgstr ""
+msgstr "nenhum"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "receiver"
-msgstr ""
+msgstr "destinatário"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "sender"
-msgstr ""
+msgstr "remetente"
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "street"
-msgstr ""
-
-#~ msgid "<a class='btn btn-info mr-2' target='new' href=%(link)s>%(name)s</a>"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "<p>\n"
-#~ "Olá,\n"
-#~ "<br/>\n"
-#~ "Enviamos em anexo a Guia de Trasporte <t t-out=\"object.name\"/>\n"
-#~ "<t t-if=\"object.origin\">\n"
-#~ "    relativa à sua encomenda <t t-out=\"object.origin\"/>\n"
-#~ "</t>\n"
-#~ ".\n"
-#~ "<br/><br/>\n"
-#~ "Obrigado\n"
-#~ "<t t-if=\"user.signature\">\n"
-#~ "                <br/>\n"
-#~ "                <t t-out=\"user.signature or ''\"/>\n"
-#~ "            </t>\n"
-#~ "</p>\n"
-#~ "        "
-#~ msgstr ""
-
-#~ msgid "A tax exemption reason must be provided."
-#~ msgstr ""
-
-#~ msgid "Can Invoicexpress"
-#~ msgstr "Permite Invoicexpress"
-
-#~ msgid "Can Invoicexpress Email"
-#~ msgstr "Pode enviar email Invoicexpress"
-
-#~ msgid "Companies"
-#~ msgstr "Empresas"
-
-#~ msgid ""
-#~ "Date for the InvoiceXpress transport document. If not set, the shipping date"
-#~ " will be used."
-#~ msgstr ""
-
-#~ msgid "Delivery %s is not registered in InvoiceXpress yet."
-#~ msgstr "Entrega %s ainda não está registada no InvoiceXpress."
-
-#~ msgid "Devolução / Return"
-#~ msgstr "Devolução"
-
-#~ msgid ""
-#~ "Email sent by InvoiceXpress:<ul><li>To: %(email)s</li><li>Cc: "
-#~ "%(cc)s</li></ul>"
-#~ msgstr ""
-#~ "Email enviado pelo InvoiceXpress:<ul><li>To: %(email)s</li><li>Cc: "
-#~ "%(cc)s</li></ul>"
-
-#~ msgid "Entrega {{ object.name }}"
-#~ msgstr ""
-
-#~ msgid "Guia de Remessa / Shipping"
-#~ msgstr "Guia de Remessa"
-
-#~ msgid "Guia de Transporte / Transport"
-#~ msgstr "Guia de Transporte"
-
-#~ msgid ""
-#~ "If unchecked, both the InvoiceXpress email and the Delivery email won't be "
-#~ "sent."
-#~ msgstr ""
-
-#~ msgid "InvX Doc Type"
-#~ msgstr ""
-
-#~ msgid "InvX Send Email"
-#~ msgstr ""
-
-#~ msgid "InvX Transport Document Date"
-#~ msgstr ""
-
-#~ msgid "InvoiceXpress Delivery Email"
-#~ msgstr "Email Entrega InvoiceXpress"
-
-#~ msgid "InvoiceXpress Doc Link"
-#~ msgstr "Ligação documento InvoiceXpress"
-
-#~ msgid "InvoiceXpress Email"
-#~ msgstr "Email InvoiceXpress"
-
-#~ msgid "InvoiceXpress ID"
-#~ msgstr "InvoiceXpress ID"
-
-#~ msgid "InvoiceXpress Number"
-#~ msgstr "Número InvoiceXpress"
-
-#~ msgid ""
-#~ "InvoiceXpress record has been created for this delivery "
-#~ "order:<ul><li>Number: "
-#~ "%(inv_xpress_num)s</li><li>%(inv_xpress_link)s</li></ul>"
-#~ msgstr ""
-#~ "Registo InvoiceXpress foi criado para esta entrega:<ul><li>Número: "
-#~ "%(inv_xpress_num)s</li><li>%(inv_xpress_link)s</li></ul>"
-
-#~ msgid "InvoiceXpress: Send Delivery by Email"
-#~ msgstr "InvoiceXpress: Enviar Entrega por Email"
-
-#~ msgid "Invoicexpress Doc Type"
-#~ msgstr ""
-
-#~ msgid "L10Npt Has Tax Exempt Lines"
-#~ msgstr ""
-
-#~ msgid "License Plate"
-#~ msgstr "Matrícula"
-
-#~ msgid "No InvoiceXpress document"
-#~ msgstr ""
-
-#~ msgid "No address to send delivery document email to."
-#~ msgstr "Falta o endereço para onde enviar o email com a Guia de Transporte."
-
-#~ msgid "None"
-#~ msgstr "Nenhum"
-
-#~ msgid ""
-#~ "Please configure the InvoiceXpress Delivery email template at Settings > "
-#~ "General Setting, InvoiceXpress section"
-#~ msgstr ""
-#~ "Por favor configure o modelo email InvoiceXpress para entregas em Definições"
-#~ " > Definições Gerais, secção InvoiceXpress"
-
-#~ msgid "Sales Order"
-#~ msgstr ""
-
-#~ msgid "Scheduled Date should be bigger than current datetime!"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Select the type of legal delivery document to be created by InvoiceXpress."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Select the type of legal delivery document to be created by InvoiceXpress. "
-#~ "If unset"
-#~ msgstr ""
-
-#~ msgid "Something went wrong: the InvoiceXpress response looks empty."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "Used to generate the To, Cc, Subject and Body for the InvoiceXpress email "
-#~ "sending the Delivery document."
-#~ msgstr ""
-#~ "Usado para gerar Para, Cc, Assunto e Corpo do email InvoiceXpress enviado "
-#~ "com a Guia de Transporte."
-
-#~ msgid "VAT Exempt Reason"
-#~ msgstr ""
-
-#~ msgid ""
-#~ "VAT exemption reason to send to InvoiceXpress when the transport document "
-#~ "contains exempt items."
-#~ msgstr ""
-
-#~ msgid ""
-#~ "VAT exemption reason used on invoices and transport documents created from "
-#~ "this sale order. Defaults from the sales journal."
-#~ msgstr ""
-
-#~ msgid "View Document"
-#~ msgstr ""
-
-#, python-format
-#~ msgid "Scheduled Date should be bigger then current datetime!"
-#~ msgstr "Data prevista deve ser posterior à data e hora atual!"
-
-#, python-format
-#~ msgid "Email sent by InvoiceXpress:<ul><li>To: {}</li><li>Cc: {}</li></ul>"
-#~ msgstr ""
-#~ "Email enviado pelo InvoiceXpress:<ul><li>Para: {}</li><li>Cc: {}</li></ul>"
-
-#, python-format
-#~ msgid ""
-#~ "InvoiceXpress record has been created for this delivery "
-#~ "order:<ul><li>Number: {inv_xpress_num}</li><li>{inv_xpress_link}</li></ul>"
-#~ msgstr ""
-#~ "Registo InvoiceXpress foi criado para esta entrega:<ul><li>Número: "
-#~ "{inv_xpress_num}</li><li>{inv_xpress_link}</li></ul>"
-
-#~ msgid ""
-#~ "<p>\n"
-#~ "Olá,\n"
-#~ "<br/>\n"
-#~ "Enviamos em anexo a Guia de Trasporte ${object.name | safe}\n"
-#~ "% if object.ref:\n"
-#~ "    relativa à sua encomenda ${object.ref | safe}\n"
-#~ "% endif\n"
-#~ ".\n"
-#~ "<br/><br/>\n"
-#~ "Obrigado\n"
-#~ "% if user.signature:\n"
-#~ "    <br/>\n"
-#~ "    ${user.signature | safe}\n"
-#~ "% endif\n"
-#~ "</p>\n"
-#~ "        "
-#~ msgstr ""
-#~ "<p>\n"
-#~ "Olá,\n"
-#~ "<br/>\n"
-#~ "Enviamos em anexo a Guia de Transporte ${object.name | safe}\n"
-#~ "% if object.ref:\n"
-#~ "    relativa à sua encomenda ${object.ref | safe}\n"
-#~ "% endif\n"
-#~ ".\n"
-#~ "<br/><br/>\n"
-#~ "Obrigado\n"
-#~ "% if user.signature:\n"
-#~ "    <br/>\n"
-#~ "    ${user.signature | safe}\n"
-#~ "% endif\n"
-#~ "</p>\n"
-#~ "        "
-
-#~ msgid "Entrega ${object.name | safe}"
-#~ msgstr "Entrega ${object.name | safe}"
-
-#~ msgid "Last Modified on"
-#~ msgstr "Última Modificação em"
-
-#~ msgid "<a class='btn btn-info mr-2' href={}>View Document</a>"
-#~ msgstr "<a class='btn btn-info mr-2' href={}>Ver Documento</a>"
-
-#~ msgid "Delivery %s is not registerd in InvoiceXpress yet."
-#~ msgstr "Entrega %s ainda não está registada no InvoiceXpress."
+msgstr "rua"

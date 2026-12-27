@@ -15,13 +15,12 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: l10n_pt_stock_invoicexpress
-#. module: l10n_pt_stock_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_stock_invoicexpress.res_config_settings_view_form
 msgid ""
 "Automatic issues at picking validation. On Print\n"
-"                    issues when the delivery slip is printed. Manual\n"
-"                    requires the explicit action and blocks printing\n"
-"                    until then."
+"                        issues when the delivery slip is printed. Manual\n"
+"                        requires the explicit action and blocks printing\n"
+"                        until then."
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
@@ -35,7 +34,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Cannot cancel the remote document of %(doc)s: %(type)s is not a supported "
@@ -116,7 +114,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid ""
 "InvoiceXpress accepts one VAT exemption reason per document. Split this "
@@ -125,14 +122,12 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "InvoiceXpress cannot issue %(type)s documents on %(picking)s."
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "InvoiceXpress issues only transport documents (GT/GR/GD) on deliveries; "
@@ -161,7 +156,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid "Please set the country of the partner."
 msgstr ""
@@ -172,6 +166,12 @@ msgid "Portugal InvoiceXpress Legal Transport Documents"
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
+#: model:ir.module.module,summary:base.module_l10n_pt_stock_invoicexpress
+msgid ""
+"Portuguese legal transport and shipping documents (Guias de Transporte e "
+"Guias de Remessa) generated with InvoiceXpress"
+msgstr ""
+
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model,name:l10n_pt_stock_invoicexpress.model_stock_move_line
 msgid "Product Moves (Stock Move Line)"
@@ -186,7 +186,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid ""
 "Set a VAT exemption reason on the zero-rate taxes %(taxes)s before sending "
@@ -195,7 +194,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Something went wrong: the InvoiceXpress response is missing a sequence "
@@ -204,7 +202,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Something went wrong: the InvoiceXpress response is missing the document id."
@@ -222,7 +219,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid ""
 "The %(role)s address of %(partner)s is missing %(fields)s — InvoiceXpress "
@@ -231,7 +227,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid "The document %(doc)s is not assigned to the InvoiceXpress provider."
 msgstr ""
@@ -248,7 +243,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 msgid ""
 "Validate the delivery before issuing the InvoiceXpress transport document."
@@ -256,29 +250,24 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "ZIP"
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "city"
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "country"
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "none"
@@ -286,21 +275,18 @@ msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "receiver"
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "sender"
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_invoicexpress/models/stock_picking.py:0
 msgid "street"
 msgstr ""
