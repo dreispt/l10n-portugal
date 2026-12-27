@@ -5,15 +5,16 @@
     "name": "Portugal - Stock Fiscal Provider",
     "summary": "Provider-agnostic framework for Portuguese certified "
     "transport documents on deliveries",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.2.0",
     "license": "LGPL-3",
     "maintainers": ["dreispt"],
     "development_status": "Beta",
     "author": "Daniel Reis, Odoo Community Association (OCA)",
     "category": "Inventory/Inventory",
     "website": "https://github.com/OCA/l10n-portugal",
-    "depends": ["stock", "l10n_pt_account_fiscal_provider"],
+    "depends": ["stock", "l10n_pt_fiscal_provider"],
     "data": [
+        "security/ir.access.csv",
         "data/ir_actions_server.xml",
         "views/l10n_pt_fiscal_provider_views.xml",
         "views/stock_picking_type_view.xml",

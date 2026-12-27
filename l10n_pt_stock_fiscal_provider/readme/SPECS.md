@@ -10,6 +10,17 @@ and trigger model), `l10n_pt_account_fiscal_provider/readme/SPECS.md`
 (`l10n_pt_transport_provider`, `l10n_pt_stock_invoicexpress` in
 `l10n-portugal-mig-stock`).
 
+## Standalone provider runtime
+
+The Stock bridge depends on `stock` and `l10n_pt_fiscal_provider`, not
+`l10n_pt_account_fiscal_provider`. A fresh deployment can issue, print and
+cancel a guide with a compatible adapter without installing the accounting
+bridge. The runtime owns adapter hooks, source mixin, PDF dispatch and series
+synchronization; the registry does not contact providers. Accounting and
+Stock contribute their own report names and series configuration sources.
+Existing persisted provider and series models retain their names and tables.
+The InvoiceXpress Stock adapter still depends on Accounting InvoiceXpress.
+
 ## Context
 
 The registry spec reserves this module as the stock bridge: guias de
@@ -30,6 +41,9 @@ picking snapshotted it, and `button_validate` issued the document.
   Provider and document type must be set together; providers are
   rejected on non-PT companies — the journal counterparts of the
   account bridge.
+- The operation-type document type dropdown uses the fiscal document
+  registry's AT transport class (`MG`). Provider-specific support and
+  series eligibility still depend on the exact document type.
 - Unlike a journal (which serves many document families), an
   operation type issues one kind of transport document, so a single
   series pin suffices. `_l10n_pt_doc_series(doc_type)` resolves it
@@ -84,8 +98,15 @@ picking snapshotted it, and `button_validate` issued the document.
   provider gathering so bridges can union their configuration
   records; the stock bridge adds operation types.
 - `l10n_pt.fiscal.document._select_related_ref_models` gains
-  `stock.picking`, so `_register_document(source=picking)` links
+  `stock.picking`, so `create_fiscal_doc(source=picking)` links
   guias to their delivery.
+- `stock.picking._l10n_pt_record_issued_transport` records one
+  confirmed guide. The adapter supplies the provider and account name, exact AT
+  type, remote identifier, legal number, and optional preview URL.
+  The bridge supplies the picking, `transport` kind, and the date
+  from completion, scheduled date, or today, in that order. The
+  adapter first stores the latest pointer with `additional=True`;
+  recording another guide preserves the earlier registry rows.
 
 ## Non-goals (first iteration)
 
@@ -135,3 +156,45 @@ missing the copy, and the issuance chatter note carries it.
   docless pickings. `on_print` issues best-effort at print time.
 - [x] Non-validated pickings always print the uncertified slip in every
   mode — no fiscal document could represent them yet.
+
+### ST-TYPE: Manual document type override and waiver
+
+**Status:** accepted
+**Date:** 2026-12-23
+
+- [x] The picking's `l10n_pt_doc_type` is editable until a document is
+  issued or the picking is cancelled: the derivation from the operation
+  type is a default, not a constraint. A user write — including
+  clearing the field — sets `l10n_pt_doc_type_manual`, and both
+  derivation refreshes (picking writes and operation-type provider
+  changes) leave manual types untouched.
+- [x] Clearing the type waives the legal document: validation completes
+  without issuing anything, whatever the guide policy, and printing
+  serves the plain delivery slip. The explicit issue action still
+  demands a type, so re-enabling issuance is a deliberate re-selection.
+  A missing type on a *non-manual* picking remains a blocking
+  configuration error — the safeguard against silently skipping fiscal
+  documents is preserved.
+- [x] Issuance resolves the type picking-first (the snapshot carries
+  the operation-type pin or the manual override); derivation keeps
+  resolving operation-type-first. The two directions are separate
+  implementations — sharing one would make derivation circular.
+- [x] A series pinned to a different type than the picking's is dropped
+  during the sync so the picker re-resolves against the current type —
+  a GT series never numbers a GR document.
+
+### ST-NUMBER: Guide number listing and search
+
+**Status:** accepted
+**Date:** 2026-12-23
+
+- [x] The picking keeps the number of the newest issued legal transport
+  document in the mixin's existing readonly `l10n_pt_doc_number` field;
+  additional issuance moves that pointer forward. No duplicate storage
+  field is added.
+- [x] The transfers list exposes **Legal Document Number** as an
+  optional column, hidden by default so operations without certified
+  guides are not cluttered.
+- [x] The transfers search view exposes **Legal Document Number** as a
+  search field, so typing a guide number in the search box offers it as
+  a filter suggestion.

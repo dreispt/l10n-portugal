@@ -1,8 +1,9 @@
 # Stock Fiscal Provider
 
 Provider-agnostic framework for Portuguese certified transport
-documents (guias de transporte) issued on deliveries, mirroring the
-account-side `l10n_pt_account_fiscal_provider` bridge for stock.
+documents (guias de transporte) issued on deliveries, using the
+shared `l10n_pt_fiscal_provider` runtime for stock. It does not require
+the accounting fiscal provider bridge.
 
 Operation types (`stock.picking.type`) play the same role journals
 play for invoices: they hold the legal document provider, the AT

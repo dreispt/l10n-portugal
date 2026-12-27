@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_pt_stock_fiscal_source,Stock fiscal documents follow transfer read access,l10n_pt.fiscal.document,base.group_user,r,"[('source_picking_id', 'any', [('id', 'access', 'read')])]"

@@ -49,16 +49,12 @@ class StockPickingType(models.Model):
 
     @api.model
     def _selection_l10n_pt_doc_type(self):
-        """Transport document types an operation type can issue.
-
-        The fiscal document registry owns the canonical AT vocabulary;
-        operation types only offer the transport family (guias).
-        """
-        labels = dict(self.env["l10n_pt.fiscal.document"]._selection_l10n_pt_doc_type())
+        """Offer the AT transport document class on operation types."""
+        families = self.env["l10n_pt.fiscal.series.family"]
         return [
-            (code, labels[code])
-            for code in ("GT", "GR", "GA", "GC", "GD")
-            if code in labels
+            (code, label)
+            for code, label in families._selection_l10n_pt_doc_type()
+            if families._l10n_pt_doc_class_for_type(code) == "MG"
         ]
 
     @api.constrains("l10n_pt_doc_provider_id", "l10n_pt_doc_type")

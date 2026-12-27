@@ -19,8 +19,8 @@
   menu entry, which also covers bulk issuance from the list.
 - Analysing/cancelling: `action_cancel` voids the remote document
   before the local cancel; pickings with fiscal documents cannot be
-  deleted. Individual documents are annulled per registry row —
-  **Fiscal Documents → Cancel Legal Document** — which asks for the
+  deleted. Individual documents are cancelled per registry row —
+  **Fiscal Documents → Cancel Fiscal Document** — which asks for the
   cancellation reason sent to the provider.
 - The **Fiscal Documents** smart button lists the registry rows issued
   from the picking.

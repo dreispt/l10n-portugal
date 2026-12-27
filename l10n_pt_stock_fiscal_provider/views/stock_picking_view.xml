@@ -60,8 +60,9 @@
                     <field name="l10n_pt_doc_series_enabled" invisible="1" />
                     <field name="l10n_pt_doc_effective_provider_id" invisible="1" />
                     <field name="l10n_pt_doc_effective_type" invisible="1" />
-                    <!-- Document Type is derived by the provider from
-                         the operation type and the series pick. -->
+                    <!-- Document Type derives from the operation type
+                         but can be overridden or cleared per picking;
+                         clearing it waives the legal document. -->
                     <group name="l10n_pt_fiscal_document_group">
                         <group string="Document" name="l10n_pt_fiscal_document_details">
                             <field
@@ -71,7 +72,7 @@
                             <field
                                 name="l10n_pt_doc_type"
                                 invisible="not l10n_pt_doc_enabled and not l10n_pt_doc_series_enabled"
-                                readonly="1"
+                                readonly="l10n_pt_doc_id or state == 'cancel'"
                             />
                             <field
                                 name="l10n_pt_doc_id"
@@ -130,6 +131,32 @@
                     </group>
                 </page>
             </xpath>
+        </field>
+    </record>
+
+    <record id="vpicktree" model="ir.ui.view">
+        <field
+            name="name"
+        >stock.picking.list.inherit.l10n_pt_stock_fiscal_provider</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree" />
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="l10n_pt_doc_number" optional="hide" />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_picking_internal_search" model="ir.ui.view">
+        <field
+            name="name"
+        >stock.picking.internal.search.inherit.l10n_pt_stock_fiscal_provider</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search" />
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="l10n_pt_doc_number" />
+            </field>
         </field>
     </record>
 </odoo>

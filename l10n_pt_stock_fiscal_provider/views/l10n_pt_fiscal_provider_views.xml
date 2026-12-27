@@ -5,12 +5,12 @@
         <field name="model">l10n_pt.fiscal.provider</field>
         <field
             name="inherit_id"
-            ref="l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_view_form"
+            ref="l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form"
         />
         <field name="arch" type="xml">
-            <field name="receipt_policy" position="after">
+            <group name="generation" position="inside">
                 <field name="guide_policy" />
-            </field>
+            </group>
         </field>
     </record>
 </odoo>

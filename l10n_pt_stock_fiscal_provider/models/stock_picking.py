@@ -2,15 +2,16 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 import logging
-import time
+
+import requests
 
 from odoo import api, exceptions, fields, models
 
-_logger = logging.getLogger(__name__)
+from odoo.addons.l10n_pt_fiscal_provider.exceptions import (
+    L10nPtPdfDownloadError,
+)
 
-# Seconds between PDF rendering retries: providers generate documents
-# asynchronously and answer 202 until the copy is ready.
-_PDF_RETRY_DELAY = 2
+_logger = logging.getLogger(__name__)
 
 
 class StockPicking(models.Model):
@@ -22,6 +23,11 @@ class StockPicking(models.Model):
     l10n_pt_doc_provider_id = fields.Many2one(compute=None)
     l10n_pt_doc_type = fields.Selection(
         selection="_selection_l10n_pt_doc_type", compute=None
+    )
+    l10n_pt_doc_type_manual = fields.Boolean(
+        copy=False,
+        help="The legal document type was manually selected or cleared "
+        "on the picking; automatic derivation leaves it untouched.",
     )
     l10n_pt_doc_effective_provider_id = fields.Many2one(
         "l10n_pt.fiscal.provider",
@@ -87,6 +93,12 @@ class StockPicking(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # A type explicitly set at creation — the creation form is the
+        # common case — is a manual choice, same as a write: forms
+        # serialize empty fields as False, so only truthy values count.
+        for vals in vals_list:
+            if vals.get("l10n_pt_doc_type"):
+                vals.setdefault("l10n_pt_doc_type_manual", True)
         pickings = super().create(vals_list)
         # Snapshot the operation type defaults after super(): the
         # picking type is only final here.
@@ -111,7 +123,9 @@ class StockPicking(models.Model):
             ):
                 doc_type = provider._get_document_type(picking)
                 if picking.l10n_pt_doc_type != doc_type:
-                    picking.l10n_pt_doc_type = doc_type
+                    picking.write(
+                        {"l10n_pt_doc_type": doc_type, "l10n_pt_doc_type_manual": False}
+                    )
             # The operation type's series pin prefills the picker;
             # issuance still validates the pick, so an unpinned type
             # leaves the choice to the provider default.
@@ -129,7 +143,14 @@ class StockPicking(models.Model):
     def write(self, vals):
         # Issued documents and linked fiscal documents both block
         # changes that would detach them from their audit trail;
-        # corrections go through return pickings.
+        # corrections go through return pickings. A user-written
+        # document type — including clearing it to waive the document
+        # — is a manual choice the derivation must respect; the
+        # derivation itself writes the flag along, so only writes
+        # without it count as manual.
+        if "l10n_pt_doc_type" in vals:
+            vals = dict(vals)
+            vals.setdefault("l10n_pt_doc_type_manual", True)
         res = super().write(vals)
         if {
             "l10n_pt_doc_series_id",
@@ -190,11 +211,14 @@ class StockPicking(models.Model):
     def _l10n_pt_sync_doc_defaults(self):
         """Refresh provider, type and series on unissued pickings.
 
-        ``l10n_pt_doc_type`` is derived, not editable: the provider's
-        ``_get_document_type`` maps the picking (operation type,
-        direction, series pick) to the AT code. Only pickings that
-        were never issued may change; issued and cancelled pickings
-        keep their stored values.
+        ``l10n_pt_doc_type`` derives from the provider's
+        ``_get_document_type``, mapping the picking (operation type,
+        direction, series pick) to the AT code — unless the user
+        manually selected or cleared it, which the derivation then
+        respects. Only pickings that were never issued may change;
+        issued and cancelled pickings keep their stored values. A
+        series pinned to another type is dropped so the picker can
+        re-resolve against the current type.
         """
         for picking in self.filtered(
             lambda p: not p.l10n_pt_doc_id and p.state != "cancel"
@@ -203,12 +227,25 @@ class StockPicking(models.Model):
             provider = (
                 picking._l10n_pt_provider() or picking_type.l10n_pt_doc_provider_id
             )
-            doc_type = provider._get_document_type(picking) if provider else False
             new_provider = provider or picking_type.l10n_pt_doc_provider_id
-            if picking.l10n_pt_doc_type != doc_type:
-                picking.l10n_pt_doc_type = doc_type
             if picking.l10n_pt_doc_provider_id != new_provider:
                 picking.l10n_pt_doc_provider_id = new_provider
+            if not picking.l10n_pt_doc_type_manual:
+                doc_type = provider._get_document_type(picking) if provider else False
+                if picking.l10n_pt_doc_type != doc_type:
+                    picking.write(
+                        {"l10n_pt_doc_type": doc_type, "l10n_pt_doc_type_manual": False}
+                    )
+            # The type is final here — manual or derived. A series
+            # pinned to another type is dropped so the picker can
+            # re-resolve against the current type.
+            series = picking.l10n_pt_doc_series_id
+            if (
+                series
+                and series.doc_type
+                and series.doc_type != picking.l10n_pt_doc_type
+            ):
+                picking.l10n_pt_doc_series_id = False
             if (
                 not picking.l10n_pt_doc_series_id
                 and picking.l10n_pt_doc_series_enabled
@@ -218,6 +255,32 @@ class StockPicking(models.Model):
                 and series.provider_id == picking.l10n_pt_doc_provider_id
             ):
                 picking.l10n_pt_doc_series_id = series
+
+    def _l10n_pt_record_issued_transport(
+        self,
+        provider,
+        provider_account,
+        doc_type,
+        remote_id,
+        number,
+        *,
+        preview_url=None,
+    ):
+        """Record one provider-issued guide without replacing its siblings."""
+        vals = self._prepare_fiscal_doc_values(
+            provider,
+            provider_account,
+            doc_type,
+            remote_id,
+            number,
+            document_kind="transport",
+            preview_url=preview_url,
+        )
+        vals["date"] = fields.Date.to_date(
+            self.date_done or self.scheduled_date
+        ) or fields.Date.context_today(self)
+        self.env["l10n_pt.fiscal.provider"]._check_issued_document_values(self, vals)
+        return self.env["l10n_pt.fiscal.document"].create_fiscal_doc(vals, source=self)
 
     def _l10n_pt_fiscal_series_source(self):
         # Series pins resolve on the operation type — the stock
@@ -233,9 +296,12 @@ class StockPicking(models.Model):
         ):
             picking_type = picking.picking_type_id
             picking.l10n_pt_doc_provider_id = picking_type.l10n_pt_doc_provider_id
+            if picking.l10n_pt_doc_type_manual:
+                continue
             provider = picking._l10n_pt_provider()
-            picking.l10n_pt_doc_type = (
-                provider._get_document_type(picking) if provider else False
+            doc_type = provider._get_document_type(picking) if provider else False
+            picking.write(
+                {"l10n_pt_doc_type": doc_type, "l10n_pt_doc_type_manual": False}
             )
 
     def _l10n_pt_check_issue_ready(self):
@@ -287,9 +353,10 @@ class StockPicking(models.Model):
             )
         if (
             self.l10n_pt_doc_enabled
-            and self.l10n_pt_doc_series_enabled
             and not self.l10n_pt_doc_id
             and not self.l10n_pt_doc_series_id
+            and (provider := self._l10n_pt_provider()) is not None
+            and provider._requires_document_series(self)
         ):
             raise exceptions.UserError(
                 self.env._(
@@ -303,6 +370,14 @@ class StockPicking(models.Model):
                     ).name,
                 )
             )
+
+    def _l10n_pt_doc_waived(self):
+        """The user deliberately cleared the document type: no legal
+        document is to be issued for this picking at all. Distinct from
+        a missing derivation, which is a configuration error raised by
+        the pre-flight checks."""
+        self.ensure_one()
+        return bool(self.l10n_pt_doc_type_manual and not self.l10n_pt_doc_type)
 
     def button_validate(self):
         # Pick up operation-type configuration added after the picking
@@ -320,6 +395,8 @@ class StockPicking(models.Model):
             provider = picking._l10n_pt_provider()
             if provider is not None and provider.guide_policy != "automatic":
                 continue
+            if picking._l10n_pt_doc_waived():
+                continue
             picking._l10n_pt_check_issue_ready()
             if (
                 picking.l10n_pt_doc_enabled
@@ -333,7 +410,10 @@ class StockPicking(models.Model):
         if res is True:
             for picking in self.filtered(
                 lambda p: (
-                    p.state == "done" and p.l10n_pt_doc_enabled and not p.l10n_pt_doc_id
+                    p.state == "done"
+                    and p.l10n_pt_doc_enabled
+                    and not p.l10n_pt_doc_id
+                    and not p._l10n_pt_doc_waived()
                 )
             ):
                 provider = picking._l10n_pt_provider()
@@ -435,9 +515,13 @@ class StockPicking(models.Model):
         validated always print the uncertified slip — no fiscal
         document could represent them yet.
         """
+        self._l10n_pt_sync_doc_defaults()
         for picking in self.filtered(
             lambda p: (
-                p.state == "done" and p.l10n_pt_doc_enabled and not p.l10n_pt_doc_id
+                p.state == "done"
+                and p.l10n_pt_doc_enabled
+                and not p.l10n_pt_doc_id
+                and not p._l10n_pt_doc_waived()
             )
         ):
             provider = picking._l10n_pt_provider()
@@ -454,19 +538,20 @@ class StockPicking(models.Model):
                 try:
                     with self.env.cr.savepoint():
                         picking.l10n_pt_create_document()
-                        picking._l10n_pt_sync_document_pdf()
-                        picking._l10n_pt_notify_document_issued()
                 except Exception as error:  # noqa: BLE001 - best-effort issuance
                     _logger.info(
                         "Print-time guide issuance failed for %s: %s",
                         picking.display_name,
                         error,
                     )
+                    continue
+                picking._l10n_pt_sync_document_pdf()
+                picking._l10n_pt_notify_document_issued()
         for picking in self.filtered("l10n_pt_doc_id"):
             try:
                 with self.env.cr.savepoint():
                     picking._l10n_pt_ensure_document_pdf()
-            except exceptions.UserError:
+            except L10nPtPdfDownloadError:
                 _logger.info(
                     "Provider PDF unavailable for %s; printing uncertified copy",
                     picking.display_name,
@@ -519,9 +604,7 @@ class StockPicking(models.Model):
     # cannot be deleted; refusing here is the point of the override.
     # pylint: disable=no-raise-unlink
     def unlink(self):
-        if self.env["l10n_pt.fiscal.document"]._documents_for_refs(
-            [f"{picking._name},{picking.id}" for picking in self]
-        ):
+        if self._l10n_pt_fiscal_documents():
             raise exceptions.UserError(
                 self.env._("Pickings with a fiscal document cannot be deleted.")
             )
@@ -534,9 +617,9 @@ class StockPicking(models.Model):
         number = self.l10n_pt_doc_number or self.l10n_pt_doc_id
         if not number and self.l10n_pt_doc_type:
             number = self.l10n_pt_doc_type
-        document = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
-            [f"{self._name},{self.id}"], remote_id=str(self.l10n_pt_doc_id)
-        )[:1]
+        document = self._l10n_pt_fiscal_documents(remote_id=str(self.l10n_pt_doc_id))[
+            :1
+        ]
         self.message_post(
             body=self.env._(
                 "Legal document %(number)s issued through %(provider)s.",
@@ -555,55 +638,45 @@ class StockPicking(models.Model):
         # copy. With no done document left there is nothing to fetch —
         # the report falls back to the native slip.
         document = self._l10n_pt_latest_fiscal_document()
-        if not document or not document.remote_id:
+        if not document or not document.doc_remote_id:
             return
         if attachment := document.pdf_attachment_id:
             self._l10n_pt_set_main_attachment(attachment)
             return attachment
-        content = self._l10n_pt_fetch_document_pdf(remote_id=document.remote_id)
-        attachment = self._l10n_pt_create_pdf_attachment(
+        content = self._l10n_pt_fetch_document_pdf(remote_id=document.doc_remote_id)
+        attachment = document.with_env(self.env)._create_pdf_attachment(
             "%s.pdf" % (document.name or self.l10n_pt_doc_number or self.display_name),
             content,
+            owner=self,
         )
-        document.pdf_attachment_id = attachment
         self._l10n_pt_set_main_attachment(attachment)
         return attachment
 
     def _l10n_pt_sync_document_pdf(self):
         self.ensure_one()
+        provider = self._l10n_pt_provider()
+        if provider is None or not self.l10n_pt_doc_id:
+            return
         try:
-            with self.env.cr.savepoint():
-                provider = self._l10n_pt_provider()
-                if provider is None or not self.l10n_pt_doc_id:
-                    return
-                content = None
-                for attempt in range(4):
-                    try:
-                        content = provider._get_fiscal_document_pdf(self)
-                        break
-                    except exceptions.UserError:
-                        # A still-rendering PDF surfaces as a user error
-                        # (InvoiceXpress answers 202 until ready); retry
-                        # briefly so the issuance note can carry the
-                        # attachment instead of almost always missing it.
-                        if attempt == 3:
-                            break
-                        time.sleep(_PDF_RETRY_DELAY)
-                if not (isinstance(content, bytes) and content.startswith(b"%PDF-")):
-                    return
-                document = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
-                    [f"{self._name},{self.id}"],
-                    remote_id=str(self.l10n_pt_doc_id),
-                )[:1]
-                if not document:
-                    return
-                attachment = self._l10n_pt_create_pdf_attachment(
-                    "%s.pdf" % (document.name or self.display_name), content
-                )
-                document.pdf_attachment_id = attachment
-                self._l10n_pt_set_main_attachment(attachment)
-        except Exception as error:  # noqa: BLE001 - best-effort sync
-            # Issuance succeeded; a later fetch can retry the PDF.
+            content = provider._l10n_pt_retry_pdf_operation(
+                lambda: provider._get_fiscal_document_pdf(self),
+                raise_pending=False,
+            )
+        except (exceptions.AccessError, exceptions.ValidationError):
+            raise
+        except (exceptions.UserError, requests.RequestException) as error:
             _logger.info(
                 "Provider PDF unavailable for %s: %s", self.display_name, error
             )
+            return
+        if not (isinstance(content, bytes) and content.startswith(b"%PDF-")):
+            return
+        document = self._l10n_pt_fiscal_documents(remote_id=str(self.l10n_pt_doc_id))[
+            :1
+        ]
+        if not document:
+            return
+        attachment = document.with_env(self.env)._create_pdf_attachment(
+            "%s.pdf" % (document.name or self.display_name), content, owner=self
+        )
+        self._l10n_pt_set_main_attachment(attachment)

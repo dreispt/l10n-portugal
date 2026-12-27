@@ -1,14 +1,19 @@
 # Copyright (C) 2026 Daniel Reis <dreis.pt@gmail.com>
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
-import sys
 from contextlib import ExitStack, contextmanager
 from io import BytesIO
 from unittest.mock import Mock, patch
 
+from lxml import etree
+
 from odoo.exceptions import UserError
-from odoo.tests import common, tagged
+from odoo.tests import common, new_test_user, tagged
 from odoo.tools.pdf import PdfFileWriter
+
+from odoo.addons.l10n_pt_fiscal_provider.exceptions import (
+    L10nPtPdfPendingError,
+)
 
 PROVIDER_CODE = "fake"
 FAKE_SELECTION = {PROVIDER_CODE: "Fake Provider"}
@@ -44,8 +49,8 @@ class TestStockFiscalProvider(common.TransactionCase):
             raise common.SkipTest("No incoming operation type available")
 
     @contextmanager
-    def _provider_patch(self, stub=None):
-        """Resolve ``fake`` to ``stub`` and yield the provider record."""
+    def _provider_patch(self, stub=None, *, run_cancel_template=False):
+        """Stub the provider, optionally keeping framework cancellation real."""
         provider_model = self.env["l10n_pt.fiscal.provider"].__class__
         stub = stub or Mock()
         stub._is_available.return_value = True
@@ -56,11 +61,19 @@ class TestStockFiscalProvider(common.TransactionCase):
             "_is_available",
             "_get_document_type",
             "_create_fiscal_document",
-            "_cancel_fiscal_document",
+            "_check_document_before_issue",
             "_get_fiscal_document_pdf",
             "_supports_document_series",
             "_sync_document_series",
         )
+        if run_cancel_template:
+            stub._annul_unregistered_document.return_value = None
+            contract_methods += (
+                "_cancel_fiscal_document_row",
+                "_annul_unregistered_document",
+            )
+        else:
+            contract_methods += ("_cancel_fiscal_document",)
         patches = [
             patch.object(
                 provider_model, "_provider_codes", return_value=[PROVIDER_CODE]
@@ -148,14 +161,14 @@ class TestStockFiscalProvider(common.TransactionCase):
         stub = Mock()
 
         def fake_create(document):
-            self.fiscal_documents._register_document(
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
                 {
                     "provider": PROVIDER_CODE,
-                    "company_id": self.company.id,
+                    "provider_account": "-",
                     "doc_type": "GT",
+                    "doc_remote_id": remote_id,
+                    "name": "GT 2026A/9",
                     "document_kind": "transport",
-                    "remote_id": remote_id,
-                    "currency_id": self.company.currency_id.id,
                 },
                 source=document,
             )
@@ -174,9 +187,75 @@ class TestStockFiscalProvider(common.TransactionCase):
             picking.button_validate()
             picking.invalidate_recordset()
             document = self.fiscal_documents.search(
-                [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+                [
+                    ("source_model", "=", "stock.picking"),
+                    ("source_id", "=", picking.id),
+                ],
+                limit=1,
             )
             yield picking, stub, document
+
+    def _issue_second_guide(self, picking, stub):
+        """Issue a deliberate second guide on ``picking`` and return its
+        registry row."""
+
+        def fake_create_again(document):
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+                {
+                    "provider": PROVIDER_CODE,
+                    "provider_account": "-",
+                    "doc_type": "GT",
+                    "doc_remote_id": "remote-gt-pdf-2",
+                    "name": "GT 2026A/10",
+                    "document_kind": "transport",
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document(
+                "remote-gt-pdf-2", "GT 2026A/10", additional=True
+            )
+
+        stub._create_fiscal_document.side_effect = fake_create_again
+        picking.action_l10n_pt_issue_document()
+        picking.invalidate_recordset()
+        return self.fiscal_documents.search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            order="id desc",
+            limit=1,
+        )
+
+    def _registering_stub(self, result):
+        """Provider stub whose issuance registers ``result`` as a minimal
+        provider result, the way an adapter reports one issued guide."""
+        stub = Mock()
+
+        def fake_create(document):
+            document._l10n_pt_record_issued_transport(
+                PROVIDER_CODE,
+                "-",
+                result.get("doc_type"),
+                result.get("doc_remote_id"),
+                result.get("name"),
+            )
+            document._l10n_pt_store_document(
+                result.get("doc_remote_id"), result.get("name") or "GT 2026A/1"
+            )
+
+        stub._create_fiscal_document.side_effect = fake_create
+        return stub
+
+    def _validate_picking(self, stub, context=None):
+        """Validate a fresh picking issued through ``stub`` and return it."""
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            if context:
+                picking = picking.with_context(**context)
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+        return picking
 
     def tearDown(self):
         self.picking_type.write(
@@ -242,6 +321,27 @@ class TestStockFiscalProvider(common.TransactionCase):
         finally:
             self.company.account_fiscal_country_id = fiscal_country
 
+    def test_legal_document_number_is_listable_and_searchable(self):
+        """Warehouse users can show the last guide number on transfers
+        and find a transfer by typing that number in the search box."""
+        picking_model = self.env["stock.picking"]
+        list_view = picking_model.get_views(
+            [(self.env.ref("stock.vpicktree").id, "list")]
+        )["views"]["list"]
+        list_nodes = etree.fromstring(list_view["arch"]).xpath(
+            "//list/field[@name='l10n_pt_doc_number']"
+        )
+        self.assertEqual(len(list_nodes), 1)
+        self.assertEqual(list_nodes[0].get("optional"), "hide")
+
+        search_view = picking_model.get_views(
+            [(self.env.ref("stock.view_picking_internal_search").id, "search")]
+        )["views"]["search"]
+        search_nodes = etree.fromstring(search_view["arch"]).xpath(
+            "//search/field[@name='l10n_pt_doc_number']"
+        )
+        self.assertEqual(len(search_nodes), 1)
+
     def test_picking_snapshots_operation_type_provider(self):
         """A new picking copies the provider configured on its
         operation type."""
@@ -272,16 +372,18 @@ class TestStockFiscalProvider(common.TransactionCase):
         """A picking linked to a fiscal document stays undeletable —
         the registry is an audit trail."""
         picking = self._picking()
-        self.fiscal_documents._register_document(
+        self.fiscal_documents.create_fiscal_doc(
             {
                 "provider": PROVIDER_CODE,
+                "provider_account": "-",
                 "company_id": self.company.id,
                 "doc_type": "GT",
                 "document_kind": "transport",
-                "remote_id": f"gt-{picking.id}",
+                "doc_remote_id": f"gt-{picking.id}",
                 "currency_id": self.company.currency_id.id,
             },
             source=picking,
+            backfill=True,
         )
         with self.assertRaises(UserError):
             picking.unlink()
@@ -312,6 +414,40 @@ class TestStockFiscalProvider(common.TransactionCase):
             )
         )
 
+    def test_additional_issue_moves_number_to_newest_guide(self):
+        """A delivery needing a second guide shows the newest guide
+        number while the registry keeps both issued documents."""
+        pdf = self._make_pdf()
+        with self._issued_picking(pdf) as (picking, stub, _first_document):
+            self.assertEqual(picking.l10n_pt_doc_number, "GT 2026A/9")
+
+            def fake_create_again(document):
+                self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+                    {
+                        "provider": PROVIDER_CODE,
+                        "provider_account": "-",
+                        "doc_type": "GT",
+                        "doc_remote_id": "remote-gt-pdf-2",
+                        "name": "GT 2026A/10",
+                        "document_kind": "transport",
+                    },
+                    source=document,
+                )
+                document._l10n_pt_store_document(
+                    "remote-gt-pdf-2", "GT 2026A/10", additional=True
+                )
+
+            stub._create_fiscal_document.side_effect = fake_create_again
+            picking.action_l10n_pt_issue_document()
+            picking.invalidate_recordset()
+
+        self.assertEqual(picking.l10n_pt_doc_id, "remote-gt-pdf-2")
+        self.assertEqual(picking.l10n_pt_doc_number, "GT 2026A/10")
+        documents = self.fiscal_documents.search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)]
+        )
+        self.assertEqual(len(documents), 2)
+
     def test_validate_posts_chatter_note_with_pdf(self):
         """The issuance note on the chatter carries the provider PDF."""
         pdf = self._make_pdf()
@@ -326,18 +462,19 @@ class TestStockFiscalProvider(common.TransactionCase):
 
     def test_validate_retries_a_pending_pdf(self):
         """A provider still rendering the PDF is retried until ready."""
+        self.env = self.env(context=dict(self.env.context, l10n_pt_pdf_retry_delay=0))
         pdf = self._make_pdf()
         stub = Mock()
 
         def fake_create(document):
-            self.fiscal_documents._register_document(
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
                 {
                     "provider": PROVIDER_CODE,
-                    "company_id": self.company.id,
+                    "provider_account": "-",
                     "doc_type": "GT",
+                    "doc_remote_id": "remote-gt-pending",
+                    "name": "GT 2026A/3",
                     "document_kind": "transport",
-                    "remote_id": "remote-gt-pending",
-                    "currency_id": self.company.currency_id.id,
                 },
                 source=document,
             )
@@ -349,17 +486,11 @@ class TestStockFiscalProvider(common.TransactionCase):
         def pending_then_ready(document):
             attempts.append(1)
             if len(attempts) < 3:
-                raise UserError(self.env._("still being generated"))
+                raise L10nPtPdfPendingError(self.env._("still being generated"))
             return pdf
 
         stub._get_fiscal_document_pdf.side_effect = pending_then_ready
-        stock_module = sys.modules[
-            "odoo.addons.l10n_pt_stock_fiscal_provider.models.stock_picking"
-        ]
-        with (
-            patch.object(stock_module, "_PDF_RETRY_DELAY", 0),
-            self._provider_patch(stub),
-        ):
+        with self._provider_patch(stub):
             self._configure_type()
             picking = self._picking()
             picking.action_confirm()
@@ -367,7 +498,8 @@ class TestStockFiscalProvider(common.TransactionCase):
                 move.move_line_ids.quantity = 1
             picking.button_validate()
         document = self.fiscal_documents.search(
-            [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            limit=1,
         )
         self.assertEqual(len(attempts), 3)
         self.assertTrue(document.pdf_attachment_id)
@@ -375,6 +507,195 @@ class TestStockFiscalProvider(common.TransactionCase):
             lambda message: "GT 2026A/3" in (message.body or "")
         )[:1]
         self.assertIn(document.pdf_attachment_id, note.attachment_ids)
+
+    def test_validate_does_not_retry_a_permanent_pdf_error(self):
+        """A permanent provider error is not repeated as a rendering delay."""
+        self.env = self.env(context=dict(self.env.context, l10n_pt_pdf_retry_delay=0))
+        stub = Mock()
+
+        def fake_create(document):
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+                {
+                    "provider": PROVIDER_CODE,
+                    "provider_account": "-",
+                    "doc_type": "GT",
+                    "doc_remote_id": "remote-gt-error",
+                    "name": "GT 2026A/4",
+                    "document_kind": "transport",
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document("remote-gt-error", "GT 2026A/4")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        attempts = []
+
+        def permanent_error(document):
+            attempts.append(1)
+            raise UserError(self.env._("The provider rejected this document."))
+
+        stub._get_fiscal_document_pdf.side_effect = permanent_error
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+
+        self.assertEqual(picking.state, "done")
+        self.assertEqual(len(attempts), 1)
+        document = self.fiscal_documents.search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            limit=1,
+        )
+        self.assertFalse(document.pdf_attachment_id)
+
+    def test_validate_registers_a_guide_from_a_minimal_result(self):
+        """The warehouse validates a delivery and the provider answers with
+        just its document id and number; the audit row still carries the
+        picking's company, currency, transport kind and source link."""
+        stub = self._registering_stub(
+            {"doc_type": "GT", "doc_remote_id": "remote-gt-min", "name": "GT 2026A/7"}
+        )
+        picking = self._validate_picking(stub)
+
+        document = self.fiscal_documents.search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            limit=1,
+        )
+        self.assertEqual(document.company_id, self.company)
+        self.assertEqual(document.currency_id, self.company.currency_id)
+        self.assertEqual(document.document_kind, "transport")
+        self.assertEqual(document.doc_type, "GT")
+        self.assertEqual(document.name, "GT 2026A/7")
+        self.assertEqual(document.state, "done")
+
+    def test_warehouse_user_can_open_transfer_fiscal_history(self):
+        """Warehouse staff can open an issued guide without accounting access."""
+        warehouse_user = new_test_user(
+            self.env,
+            login="stock_fiscal_history_user",
+            groups="stock.group_stock_user",
+            company_id=self.company.id,
+        )
+        with self._issued_picking(self._make_pdf()) as (picking, _stub, document):
+            action = picking.with_user(
+                warehouse_user
+            ).action_view_l10n_pt_fiscal_documents()
+            documents = self.fiscal_documents.with_user(warehouse_user)
+            self.assertEqual(documents.search(action["domain"]).ids, document.ids)
+
+    def test_validate_rejects_a_result_without_a_remote_id(self):
+        """A provider that confirms issuance but cannot name the remote
+        document leaves nothing correlatable: the user is told instead of
+        the audit trail silently losing the document."""
+        stub = self._registering_stub({"doc_type": "GT", "name": "GT 2026A/8"})
+        with self.assertRaisesRegex(UserError, "remote"):
+            self._validate_picking(stub)
+
+    def test_validate_rejects_a_result_without_a_document_number(self):
+        """An issued guide without its legal number is not a partial
+        success: the user is told rather than an unnumbered audit row
+        being written."""
+        stub = self._registering_stub(
+            {"doc_type": "GT", "doc_remote_id": "remote-gt-nonum"}
+        )
+        with self.assertRaisesRegex(UserError, "number"):
+            self._validate_picking(stub)
+
+    def test_validate_rejects_a_misclassified_document_type(self):
+        """A miswired adapter reporting an invoice type on a transport
+        issuance is stopped instead of filing the guide under the wrong
+        legal family."""
+        stub = self._registering_stub(
+            {"doc_type": "FT", "doc_remote_id": "remote-ft-wrong", "name": "FT 2026A/1"}
+        )
+        with self.assertRaisesRegex(UserError, "transport"):
+            self._validate_picking(stub)
+
+    def test_validate_never_leaks_context_defaults_into_the_registry(self):
+        """A user validating deliveries with default values in context —
+        as the web client often does — never sees those defaults bleed
+        into the audit row."""
+        stub = self._registering_stub(
+            {"doc_type": "GT", "doc_remote_id": "remote-gt-ctx", "name": "GT 2026A/9"}
+        )
+        picking = self._validate_picking(stub, context={"default_environment": "test"})
+
+        document = self.fiscal_documents.search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            limit=1,
+        )
+        self.assertTrue(document)
+        self.assertFalse(document.environment)
+
+    def test_validate_rejects_a_replay_linked_to_another_source(self):
+        """A provider answering with the document id of another picking's
+        guide cannot hijack that audit row: the user is told instead of
+        the row silently serving two sources."""
+        other = self._picking()
+        self.fiscal_documents.create_fiscal_doc(
+            {
+                "provider": PROVIDER_CODE,
+                "provider_account": "-",
+                "company_id": self.company.id,
+                "doc_type": "GT",
+                "document_kind": "transport",
+                "doc_remote_id": "remote-gt-shared",
+                "currency_id": self.company.currency_id.id,
+            },
+            source=other,
+            backfill=True,
+        )
+        stub = self._registering_stub(
+            {
+                "doc_type": "GT",
+                "doc_remote_id": "remote-gt-shared",
+                "name": "GT 2026A/9",
+            }
+        )
+        with self.assertRaisesRegex(UserError, "another"):
+            self._validate_picking(stub)
+
+    def test_validate_reports_a_registry_write_failure(self):
+        """Validation cannot succeed if the issued guide cannot be recorded."""
+        stub = self._registering_stub(
+            {
+                "doc_type": "GT",
+                "doc_remote_id": "remote-gt-dbfail",
+                "name": "GT 2026A/9",
+            }
+        )
+        registry_model = self.env["l10n_pt.fiscal.document"].__class__
+        with (
+            patch.object(
+                registry_model, "create", side_effect=RuntimeError("database is gone")
+            ),
+            self.assertRaisesRegex(RuntimeError, "database is gone"),
+        ):
+            self._validate_picking(stub)
+
+    def test_validate_reports_a_pdf_attachment_write_failure(self):
+        """A downloaded guide is not optional when its attachment cannot be saved."""
+        stub = self._registering_stub(
+            {
+                "doc_type": "GT",
+                "doc_remote_id": "remote-gt-pdf-write",
+                "name": "GT 2026A/9",
+            }
+        )
+        pdf = self._make_pdf()
+        stub._get_fiscal_document_pdf.side_effect = lambda _document: pdf
+        with (
+            patch.object(
+                type(self.fiscal_documents),
+                "_create_pdf_attachment",
+                side_effect=RuntimeError("could not save attachment"),
+            ),
+            self.assertRaisesRegex(RuntimeError, "could not save attachment"),
+        ):
+            self._validate_picking(stub)
 
     def test_validate_issues_when_type_configured_after_confirm(self):
         """A picking created and confirmed before the operation type
@@ -426,14 +747,14 @@ class TestStockFiscalProvider(common.TransactionCase):
         stub._get_fiscal_document_pdf.side_effect = [None, pdf]
 
         def fake_create(document):
-            self.fiscal_documents._register_document(
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
                 {
                     "provider": PROVIDER_CODE,
-                    "company_id": self.company.id,
+                    "provider_account": "-",
                     "doc_type": "GT",
+                    "doc_remote_id": "remote-gt-lazy",
+                    "name": "GT 2026A/10",
                     "document_kind": "transport",
-                    "remote_id": "remote-gt-lazy",
-                    "currency_id": self.company.currency_id.id,
                 },
                 source=document,
             )
@@ -449,7 +770,11 @@ class TestStockFiscalProvider(common.TransactionCase):
             picking.button_validate()
             picking.invalidate_recordset()
             document = self.fiscal_documents.search(
-                [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+                [
+                    ("source_model", "=", "stock.picking"),
+                    ("source_id", "=", picking.id),
+                ],
+                limit=1,
             )
             self.assertFalse(document.pdf_attachment_id)
             # First call (issuance sync) got nothing; Print retries.
@@ -481,14 +806,14 @@ class TestStockFiscalProvider(common.TransactionCase):
         stub = Mock()
 
         def fake_create(document):
-            self.fiscal_documents._register_document(
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
                 {
                     "provider": PROVIDER_CODE,
-                    "company_id": self.company.id,
+                    "provider_account": "-",
                     "doc_type": "GT",
+                    "doc_remote_id": "remote-gt-manual",
+                    "name": "GT 2026A/11",
                     "document_kind": "transport",
-                    "remote_id": "remote-gt-manual",
-                    "currency_id": self.company.currency_id.id,
                 },
                 source=document,
             )
@@ -523,14 +848,14 @@ class TestStockFiscalProvider(common.TransactionCase):
         stub = Mock()
 
         def fake_create(document):
-            self.fiscal_documents._register_document(
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
                 {
                     "provider": PROVIDER_CODE,
-                    "company_id": self.company.id,
+                    "provider_account": "-",
                     "doc_type": "GT",
+                    "doc_remote_id": "remote-gt-onprint",
+                    "name": "GT 2026A/12",
                     "document_kind": "transport",
-                    "remote_id": "remote-gt-onprint",
-                    "currency_id": self.company.currency_id.id,
                 },
                 source=document,
             )
@@ -570,3 +895,245 @@ class TestStockFiscalProvider(common.TransactionCase):
             self.assertEqual(action["type"], "ir.actions.report")
             picking.invalidate_recordset()
             self.assertFalse(picking.l10n_pt_doc_id)
+
+    def test_cancel_voids_every_issued_guide_through_the_row_hook(self):
+        """A delivery with two issued guides voids each remote document
+        once and mirrors both registry rows — the provider only knows
+        how to annul a single document."""
+        pdf = self._make_pdf()
+        with self._issued_picking(pdf) as (picking, stub, first):
+            second = self._issue_second_guide(picking, stub)
+
+        voided = []
+
+        def annul_row(row):
+            voided.append(row.doc_remote_id)
+            row._record_cancellation()
+
+        with self._provider_patch(run_cancel_template=True) as (_provider, stub):
+            stub._cancel_fiscal_document_row.side_effect = annul_row
+            picking.action_l10n_pt_cancel_documents()
+
+        self.assertEqual(voided, ["remote-gt-pdf", "remote-gt-pdf-2"])
+        first.invalidate_recordset()
+        second.invalidate_recordset()
+        self.assertEqual(first.state, "cancel")
+        self.assertEqual(second.state, "cancel")
+        self.assertTrue(picking.l10n_pt_doc_cancelled_date)
+
+    def test_cancel_voids_an_unregistered_remote_document(self):
+        """When the audit write failed after issuance, cancelling the
+        delivery still voids the remote document the provider knows
+        about — the missing row is not an orphan."""
+        stub = Mock()
+
+        def fake_create(document):
+            document._l10n_pt_store_document("remote-gt-lost", "GT 2026A/13")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+        self.assertFalse(
+            self.fiscal_documents.search(
+                [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)]
+            )
+        )
+
+        with self._provider_patch(run_cancel_template=True) as (_provider, stub):
+            picking.action_l10n_pt_cancel_documents()
+            stub._annul_unregistered_document.assert_called_once()
+            (called_source,), _ = stub._annul_unregistered_document.call_args
+            self.assertEqual(called_source, picking)
+            stub._cancel_fiscal_document_row.assert_not_called()
+
+    def test_cancel_without_any_provider_support_is_refused(self):
+        """A provider that cannot annul documents — neither per row nor
+        for a lost remote document — blocks the cancel instead of
+        orphaning live remote documents."""
+        stub = Mock()
+
+        def fake_create(document):
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+                {
+                    "provider": PROVIDER_CODE,
+                    "provider_account": "-",
+                    "doc_type": "GT",
+                    "doc_remote_id": "remote-gt-stuck",
+                    "name": "GT 2026A/14",
+                    "document_kind": "transport",
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document("remote-gt-stuck", "GT 2026A/14")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+
+        provider_model = self.env["l10n_pt.fiscal.provider"].__class__
+        with (
+            patch.object(
+                provider_model, "_provider_codes", return_value=[PROVIDER_CODE]
+            ),
+            self.assertRaisesRegex(UserError, "cancel"),
+        ):
+            picking.action_l10n_pt_cancel_documents()
+        rows = self.fiscal_documents.search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)]
+        )
+        self.assertEqual(set(rows.mapped("state")), {"done"})
+
+    def test_cancel_retry_skips_already_voided_rows(self):
+        """A remote failure mid-cancel rolls the voiding back; the retry
+        annuls each remote document again, but the provider answers
+        "already canceled" for the first row and just mirrors it."""
+        pdf = self._make_pdf()
+        with self._issued_picking(pdf) as (picking, stub, first):
+            second = self._issue_second_guide(picking, stub)
+
+        remote_voids = []
+
+        def fail_on_second(row):
+            if row.doc_remote_id == "remote-gt-pdf-2":
+                raise UserError(self.env._("provider down"))
+            remote_voids.append(row.doc_remote_id)
+            row._record_cancellation()
+
+        remote_cancelled = {"remote-gt-pdf"}
+        with self._provider_patch(run_cancel_template=True) as (_provider, stub):
+            stub._cancel_fiscal_document_row.side_effect = fail_on_second
+            with self.assertRaisesRegex(UserError, "down"):
+                picking.action_l10n_pt_cancel_documents()
+            first.invalidate_recordset()
+            second.invalidate_recordset()
+            self.assertEqual(first.state, "done")
+            self.assertEqual(second.state, "done")
+
+            def annul_idempotent(row):
+                if row.doc_remote_id not in remote_cancelled:
+                    remote_voids.append(row.doc_remote_id)
+                row._record_cancellation()
+
+            stub._cancel_fiscal_document_row.side_effect = annul_idempotent
+            picking.action_l10n_pt_cancel_documents()
+
+        self.assertEqual(remote_voids, ["remote-gt-pdf", "remote-gt-pdf-2"])
+        first.invalidate_recordset()
+        second.invalidate_recordset()
+        self.assertEqual(first.state, "cancel")
+        self.assertEqual(second.state, "cancel")
+
+    def test_issuance_marks_each_attempt_with_an_ordinal(self):
+        """The provider knows which issuance attempt it is serving: the
+        first guide rides with ordinal 1 and a deliberate second guide
+        with ordinal 2, so a retried attempt can replay the same remote
+        document instead of minting a duplicate."""
+        ordinals = []
+        stub = Mock()
+
+        def fake_create(document):
+            ordinals.append(document.env.context.get("l10n_pt_issuance_ordinal"))
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+                {
+                    "provider": PROVIDER_CODE,
+                    "provider_account": "-",
+                    "doc_type": "GT",
+                    "doc_remote_id": f"remote-gt-{len(ordinals)}",
+                    "name": f"GT 2026A/2{len(ordinals)}",
+                    "document_kind": "transport",
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document(
+                f"remote-gt-{len(ordinals)}",
+                f"GT 2026A/2{len(ordinals)}",
+                additional=len(ordinals) > 1,
+            )
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+            picking.action_l10n_pt_issue_document()
+
+        self.assertEqual(ordinals, [1, 2])
+
+    def test_annulled_guides_still_consume_an_ordinal(self):
+        """An annulled guide keeps its place in the intent sequence:
+        the replacement issuance rides with ordinal 2 — the annulled
+        row still counts, so its remote document is never replayed."""
+        ordinals = []
+        stub = Mock()
+
+        def fake_create(document):
+            ordinal = document.env.context.get("l10n_pt_issuance_ordinal")
+            ordinals.append(ordinal)
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+                {
+                    "provider": PROVIDER_CODE,
+                    "provider_account": "-",
+                    "doc_type": "GT",
+                    "doc_remote_id": f"remote-gt-{ordinal}",
+                    "name": f"GT 2026A/3{ordinal}",
+                    "document_kind": "transport",
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document(
+                f"remote-gt-{ordinal}",
+                f"GT 2026A/3{ordinal}",
+                additional=ordinal > 1,
+            )
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+
+        def annul_row(row):
+            row._record_cancellation()
+
+        with self._provider_patch(run_cancel_template=True) as (_provider, stub):
+            stub._cancel_fiscal_document_row.side_effect = annul_row
+            picking.action_l10n_pt_cancel_documents()
+
+        with self._provider_patch(stub):
+            stub._create_fiscal_document.side_effect = fake_create
+            picking.action_l10n_pt_issue_document()
+
+        self.assertEqual(ordinals, [1, 2])
+
+    def test_issuance_runs_the_provider_pre_flight_check(self):
+        """Issuing a document validates it through the provider's
+        pre-flight hook even when the caller never asked for it — the
+        check is part of the issuance entry point, not of each flow."""
+        stub = Mock()
+
+        def fake_create(document):
+            document._l10n_pt_store_document("remote-gt-preflight", "GT 2026A/41")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            stub._check_document_before_issue.reset_mock()
+            picking.l10n_pt_create_document()
+            stub._check_document_before_issue.assert_called_once()

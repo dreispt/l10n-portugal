@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Daniel Reis <dreis.pt@gmail.com>
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
-from odoo import api, fields, models
+from odoo import fields, models
 
 
 class L10nPtFiscalProvider(models.Model):
@@ -10,7 +10,11 @@ class L10nPtFiscalProvider(models.Model):
     # The guide document family is owned by the stock module; the account
     # families live in l10n_pt_account_fiscal_provider.
     guide_policy = fields.Selection(
-        selection="_get_guide_policy_selection",
+        selection=[
+            ("automatic", "Automatic"),
+            ("on_print", "On Print"),
+            ("manual", "Manual"),
+        ],
         string="Guides",
         default="automatic",
         required=True,
@@ -19,11 +23,3 @@ class L10nPtFiscalProvider(models.Model):
         "guide best-effort. Manual: guides are only issued through the "
         "explicit action and printing is blocked until then.",
     )
-
-    @api.model
-    def _get_guide_policy_selection(self):
-        return [
-            ("automatic", self.env._("Automatic")),
-            ("on_print", self.env._("On Print")),
-            ("manual", self.env._("Manual")),
-        ]
