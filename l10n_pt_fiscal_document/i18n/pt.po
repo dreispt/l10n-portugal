@@ -1,0 +1,852 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# * l10n_pt_fiscal_document
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 16:07+0000\n"
+"PO-Revision-Date: 2026-12-27 16:07+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: pt_PT\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Generated-By: Babel 2.17.0\n"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_document.py:0
+msgid ""
+"%(attachment_name)s (detached by %(user)s on "
+"%(date)s)%(attachment_extension)s"
+msgstr ""
+"%(attachment_name)s (desanexado por %(user)s em "
+"%(date)s)%(attachment_extension)s"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.constraint,message:l10n_pt_fiscal_document.constraint_l10n_pt_fiscal_document_unique_remote_document
+msgid "A fiscal document is registered only once per provider account."
+msgstr ""
+"Um documento fiscal só pode ser registado uma vez por conta de emissão."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.constraint,message:l10n_pt_fiscal_document.constraint_l10n_pt_fiscal_series_family_unique_remote
+msgid "A fiscal series family can only be mirrored once per company."
+msgstr ""
+"Uma família de séries fiscais só pode ser espelhada uma vez por empresa."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.constraint,message:l10n_pt_fiscal_document.constraint_l10n_pt_fiscal_series_unique_remote
+msgid "A provider series can only be mirrored once per company."
+msgstr "Uma série de provedor só pode ser espelhada uma vez por empresa."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "A series must belong to its family's provider and company."
+msgstr "Uma série tem de pertencer ao fornecedor e à empresa da sua família."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__doc_type
+msgid ""
+"AT document type this series serves. Empty means the series serves every "
+"document type."
+msgstr ""
+"Tipo de documento AT que a série serve. Vazio significa que a série serve "
+"todos os tipos de documento."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Accepted Reinsurance (RA)"
+msgstr "Resseguro aceite (RA)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__active
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__active
+msgid "Active"
+msgstr "Ativo"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Asset Movement Document (GA)"
+msgstr "Guia de movimentação de ativos próprios (GA)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__atcud
+msgid "Atcud"
+msgstr "ATCUD"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "CC"
+msgstr "CC"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "CM"
+msgstr "CM"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "CS"
+msgstr "CS"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__cancel_reason
+msgid "Cancellation Reason"
+msgstr "Motivo da Anulação"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_document__state__cancel
+msgid "Cancelled"
+msgstr "Anulado"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Cash VAT Receipt (RC)"
+msgstr "Recibo de IVA de caixa (RC)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__code
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__code
+msgid "Code"
+msgstr "Código"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Coinsurance Allocation (CS)"
+msgstr "Imputação a cosseguradoras (CS)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_document__document_kind__commercial
+msgid "Commercial"
+msgstr "Comercial"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__company_id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__company_id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__company_id
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_search
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.view_l10n_pt_fiscal_series_search
+msgid "Company"
+msgstr "Empresa"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Consignment Credit (CC)"
+msgstr "Crédito de consignação (CC)"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Consignment Document (GC)"
+msgstr "Guia de consignação (GC)"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Consignment Invoice (FC)"
+msgstr "Fatura de consignação (FC)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__create_uid
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__create_uid
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__create_uid
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__create_uid
+msgid "Created by"
+msgstr "Criado por"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__create_date
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__create_date
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__create_date
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__create_date
+msgid "Created on"
+msgstr "Criado em"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Credit Note (NC)"
+msgstr "Nota de crédito (NC)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__currency_id
+msgid "Currency"
+msgstr "Moeda"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__date
+msgid "Date"
+msgstr "Data"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Debit Note (ND)"
+msgstr "Nota de débito (ND)"
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form
+msgid "Details"
+msgstr "Detalhes"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Dispatch Document (GR)"
+msgstr "Guia de remessa (GR)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__display_name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__display_name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__display_name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__display_name
+msgid "Display Name"
+msgstr "Nome"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__doc_type
+msgid "Doc Type"
+msgstr "Tipo de Doc."
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form
+msgid "Document"
+msgstr "Documento"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__doc_class
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.view_l10n_pt_fiscal_series_search
+msgid "Document Class"
+msgstr "Classe do Documento"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__document_kind
+msgid "Document Kind"
+msgstr "Categoria do Documento"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__name
+msgid "Document Number"
+msgstr "Número do Documento"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__doc_type
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_search
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.view_l10n_pt_fiscal_series_search
+msgid "Document Type"
+msgstr "Tipo de Documento"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_document__state__done
+msgid "Done"
+msgstr "Concluído"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__environment
+msgid "Environment"
+msgstr "Ambiente"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__external_reference
+msgid "External Reference"
+msgstr "Referência Externa"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "FC"
+msgstr "FC"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "FO"
+msgstr "FO"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "FR"
+msgstr "FR"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "FS"
+msgstr "FS"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.actions.act_window,name:l10n_pt_fiscal_document.l10n_pt_fiscal_document_action
+#: model:ir.ui.menu,name:l10n_pt_fiscal_document.l10n_pt_fiscal_document_menu
+msgid "Fiscal Documents"
+msgstr "Documentos Fiscais"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.actions.act_window,name:l10n_pt_fiscal_document.l10n_pt_fiscal_provider_action
+#: model:ir.ui.menu,name:l10n_pt_fiscal_document.l10n_pt_fiscal_provider_menu
+msgid "Fiscal Providers"
+msgstr "Provedores de Documentos Legais"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.actions.act_window,name:l10n_pt_fiscal_document.l10n_pt_fiscal_series_family_action
+#: model:ir.ui.menu,name:l10n_pt_fiscal_document.l10n_pt_fiscal_series_family_menu
+msgid "Fiscal Series Families"
+msgstr "Famílias de Séries Fiscais"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model,name:l10n_pt_fiscal_document.model_l10n_pt_fiscal_series_family
+msgid "Fiscal Series Family"
+msgstr "Família de Séries Fiscais"
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form
+msgid "Fiscal document number"
+msgstr "Número do documento fiscal"
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.actions.act_window,help:l10n_pt_fiscal_document.l10n_pt_fiscal_document_action
+msgid ""
+"Fiscal documents are registered here by legal document\n"
+"                providers when they issue certified documents."
+msgstr ""
+"Os documentos fiscais são registados aqui pelos\n"
+"                provedores de documentos legais quando emitem documentos certificados."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "GA"
+msgstr "GA"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "GC"
+msgstr "GC"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "GD"
+msgstr "GD"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "GR"
+msgstr "GR"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "GT"
+msgstr "GT"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__external_reference
+msgid ""
+"Idempotency key sent to the provider at issuance, used to correlate the "
+"registry row with the provider's records and audit which payload produced "
+"the document."
+msgstr ""
+"Chave de idempotência enviada ao provedor na emissão, usada para "
+"correlacionar o registo com os registos do provedor e auditar que pedido "
+"produziu o documento."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__doc_remote_id
+msgid ""
+"Identifier assigned by the provider to this document, not its legal document"
+" number."
+msgstr ""
+"Identificador atribuído pelo prestador a este documento, não o seu número "
+"legal."
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.view_l10n_pt_fiscal_series_search
+msgid "Inactive"
+msgstr "Inativo"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_document__document_kind__invoice
+msgid "Invoice"
+msgstr "Fatura"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Invoice (FT)"
+msgstr "Fatura (FT)"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Invoice-Receipt (FR)"
+msgstr "Fatura-recibo (FR)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_series__doc_class__si
+msgid "Invoices and Corrective Documents"
+msgstr "Faturas e documentos retificativos"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__provider_account
+msgid "Issuing Account"
+msgstr "Conta de emissão"
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_search
+msgid "Kind"
+msgstr "Categoria"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "LD"
+msgstr "LD"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__write_uid
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__write_uid
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__write_uid
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__write_uid
+msgid "Last Updated by"
+msgstr "Última Atualização por"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__write_date
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__write_date
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__write_date
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__write_date
+msgid "Last Updated on"
+msgstr "Última Atualização em"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Leader Coinsurance Allocation (LD)"
+msgstr "Imputação à cosseguradora líder (LD)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model,name:l10n_pt_fiscal_document.model_l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__provider_id
+msgid "Legal Document Provider"
+msgstr "Provedor de Documentos Legais"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model,name:l10n_pt_fiscal_document.model_l10n_pt_fiscal_series
+msgid "Legal Document Series"
+msgstr "Série de Documentos Legais"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__preview_url
+msgid ""
+"Link to the document on the provider's website. The Preview action opens it "
+"when no PDF is attached."
+msgstr ""
+"Ligação para o documento no sítio do prestador. A ação Pré-visualizar abre "
+"esta ligação quando não há um PDF anexado."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "NC"
+msgstr "NC"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "ND"
+msgstr "ND"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "NE"
+msgstr "NE"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__name
+msgid "Name"
+msgstr "Nome"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_document.py:0
+msgid "No PDF is available for %(doc)s."
+msgstr "Não existe PDF disponível para %(doc)s."
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.actions.act_window,help:l10n_pt_fiscal_document.l10n_pt_fiscal_document_action
+msgid "No fiscal documents registered yet."
+msgstr "Ainda não existem documentos fiscais registados."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__document_kind
+msgid ""
+"Normalized document family, set by the adapter at registration so consumers "
+"can filter without knowing the provider's doc_type vocabulary."
+msgstr ""
+"Família de documento normalizada, definida pelo adaptador no registo para "
+"que os consumidores possam filtrar sem conhecer o vocabulário de doc_type do"
+" provedor."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "OR"
+msgstr "OR"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "OU"
+msgstr "OU"
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form
+msgid "Open Related Document"
+msgstr "Abrir Documento Relacionado"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Order Note (NE)"
+msgstr "Nota de encomenda (NE)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_document__document_kind__other
+msgid "Other"
+msgstr "Outro"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Other Document (OU)"
+msgstr "Outro documento (OU)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__pdf_attachment_id
+msgid "PDF"
+msgstr "PDF"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__pdf_attachment_id
+msgid "PDF attachment of the fiscal document."
+msgstr "Anexo PDF do documento fiscal."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "PF"
+msgstr "PF"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.module.module,shortdesc:base.module_l10n_pt_fiscal_document
+msgid "Portugal - Fiscal Documents"
+msgstr "Portugal - Documentos Fiscais"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.actions.act_window,name:l10n_pt_fiscal_document.action_l10n_pt_fiscal_series
+#: model:ir.ui.menu,name:l10n_pt_fiscal_document.menu_l10n_pt_fiscal_series
+msgid "Portugal Document Series"
+msgstr "Séries de Documentos de Portugal"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Premium or Premium Receipt (RP)"
+msgstr "Prémio ou recibo de prémio (RP)"
+
+#. module: l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form
+msgid "Preview"
+msgstr "Pré-visualização"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__preview_url
+msgid "Preview URL"
+msgstr "URL de Pré-visualização"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Proforma Invoice (PF)"
+msgstr "Fatura pró-forma (PF)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__provider_code
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__provider_id
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_search
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.view_l10n_pt_fiscal_series_search
+msgid "Provider"
+msgstr "Provedor"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__doc_remote_id
+msgid "Provider Document ID"
+msgstr "ID do Documento no Provedor"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__remote_code
+msgid "Provider Series Code"
+msgstr "Código da Série no Provedor"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_provider__code
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__provider_code
+msgid ""
+"Provider adapter code; each adapter module adds its own value through "
+"``selection_add``."
+msgstr ""
+"Código do adaptador do provedor; cada módulo adaptador adiciona o seu "
+"próprio valor através de ``selection_add``."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__environment
+msgid ""
+"Provider environment the document was issued in, e.g. sandbox or production."
+msgstr ""
+"Ambiente do provedor em que o documento foi emitido, por exemplo sandbox ou "
+"produção."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__remote_code
+msgid "Provider-native collection identifier shared by the family's series."
+msgstr ""
+"Identificador de coleção nativo do fornecedor, partilhado pelas séries da "
+"família."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__remote_code
+msgid "Provider-native series identifier sent at issuance."
+msgstr "Identificador da série no provedor, enviado na emissão."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Quotation (OR)"
+msgstr "Orçamento (OR)"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "RA"
+msgstr "RA"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "RC"
+msgstr "RC"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "RE"
+msgstr "RE"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "RG"
+msgstr "RG"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "RP"
+msgstr "RP"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,help:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__cancel_reason
+msgid ""
+"Reason sent to the provider when the document is cancelled; kept for audit."
+msgstr ""
+"Motivo enviado ao fornecedor quando o documento é anulado; mantido para "
+"auditoria."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_document__document_kind__receipt
+msgid "Receipt"
+msgstr "Recibo"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Receipt (RG)"
+msgstr "Recibo (RG)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_series__doc_class__py
+msgid "Receipts"
+msgstr "Recibos"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.module.module,summary:base.module_l10n_pt_fiscal_document
+msgid "Registry of fiscal documents reported by providers"
+msgstr "Registo de documentos fiscais comunicados por provedores"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series_family__remote_code
+msgid "Remote Code"
+msgstr "Código Remoto"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model,name:l10n_pt_fiscal_document.model_l10n_pt_fiscal_document
+msgid "Reported Fiscal Document"
+msgstr "Documento Fiscal Comunicado"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Return Document (GD)"
+msgstr "Guia de devolução (GD)"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Reversal or Reversal Receipt (RE)"
+msgstr "Estorno ou recibo de estorno (RE)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_series__family_id
+msgid "Series Family"
+msgstr "Família de Séries"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Simplified Invoice (FS)"
+msgstr "Fatura simplificada (FS)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__source_id
+msgid "Source"
+msgstr "Origem"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__source_model
+msgid "Source Model"
+msgstr "Modelo de origem"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__source_move_id
+msgid "Source Move"
+msgstr "Lançamento de origem"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__source_payment_id
+msgid "Source Payment"
+msgstr "Pagamento de origem"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.constraint,message:l10n_pt_fiscal_document.constraint_l10n_pt_fiscal_series_check_remote_identity
+#: model:ir.model.constraint,message:l10n_pt_fiscal_document.constraint_l10n_pt_fiscal_series_family_check_remote_identity
+msgid "Specify both a provider and its remote series code, or neither."
+msgstr ""
+"Indique o fornecedor e o respetivo código remoto da série, ou não indique "
+"nenhum dos dois."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__state
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_search
+msgid "State"
+msgstr "Estado"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Table Query (CM)"
+msgstr "Consulta de mesa (CM)"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_document.py:0
+msgid "The legal document PDF is unavailable. Try again later."
+msgstr ""
+"O PDF do documento legal está indisponível. Tente novamente mais tarde."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_document.py:0
+msgid ""
+"The provider returned a %(kind)s document already registered as %(other)s."
+msgstr ""
+"O provedor devolveu um documento %(kind)s já registado como %(other)s."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_document.py:0
+msgid "The provider returned a fiscal document linked to another document."
+msgstr "O provedor devolveu um documento fiscal ligado a outro documento."
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_document.py:0
+msgid "The provider returned a fiscal document that was already cancelled."
+msgstr "O provedor devolveu um documento fiscal que já foi anulado."
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_document.field_l10n_pt_fiscal_document__amount_total
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_list
+msgid "Total"
+msgstr "Total"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_document__document_kind__transport
+msgid "Transport"
+msgstr "Transporte"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Transport Document (GT)"
+msgstr "Guia de transporte (GT)"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_series__doc_class__mg
+msgid "Transport Documents"
+msgstr "Documentos de Transporte"
+
+#. module: l10n_pt_fiscal_document
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_document.selection__l10n_pt_fiscal_series__doc_class__wd
+msgid "Working Documents"
+msgstr "Documentos de Conferência"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_series.py:0
+msgid "Worksheet (FO)"
+msgstr "Folha de obra (FO)"
+
+#. module: l10n_pt_fiscal_document
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_document/models/l10n_pt_fiscal_document.py:0
+msgid "You cannot register a fiscal document for this company."
+msgstr "Não pode registar um documento fiscal para esta empresa."
