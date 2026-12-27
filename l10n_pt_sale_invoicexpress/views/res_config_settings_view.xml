@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.invoicexpress.sale</field>
+        <field name="model">res.config.settings</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_sale_fiscal_provider.res_config_settings_account_view_form"
+        />
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='l10n_pt_fiscal_sales']" position="inside">
+                <setting
+                    id="l10n_pt_invoicexpress_quotation_issuance"
+                    string="Quotations"
+                    invisible="not invoicexpress_provider_id"
+                >
+                    <field name="invoicexpress_quotation_policy" />
+                    <div class="text-muted mb-2">
+                        Manual requires issuing before printing or sending.
+                        On Print issues best-effort when the quotation is
+                        printed or sent.
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
