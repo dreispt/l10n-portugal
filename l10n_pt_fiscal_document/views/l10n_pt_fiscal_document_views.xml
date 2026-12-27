@@ -4,12 +4,11 @@
          l10n_pt_account_fiscal_provider; drop the records left behind
          by earlier versions of this module. -->
     <delete
-        id="l10n_pt_fiscal_document.view_move_form_l10n_pt_fiscal_document"
         model="ir.ui.view"
-    />
-    <delete
-        id="l10n_pt_fiscal_document.view_account_payment_form_l10n_pt_fiscal_document"
-        model="ir.ui.view"
+        search="[('id', 'in', [
+            ref('l10n_pt_fiscal_document.view_move_form_l10n_pt_fiscal_document', False),
+            ref('l10n_pt_fiscal_document.view_account_payment_form_l10n_pt_fiscal_document', False),
+        ]), ('active', 'in', [True, False])]"
     />
 
     <record id="l10n_pt_fiscal_document_view_list" model="ir.ui.view">
