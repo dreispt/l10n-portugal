@@ -2,11 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 # Reference: https://github.com/bitmario/invoicexpress-api-python
 
-import logging
-
-from odoo import api, exceptions, fields, models
-
-_logger = logging.getLogger(__name__)
+from odoo import api, exceptions, models
 
 # AT transport document type -> InvoiceXpress endpoint/document
 # vocabulary. Guias are unvalued transport documents: lines go out at
@@ -15,6 +11,12 @@ TRANSPORT_DOC_TYPES = {
     "GT": "transport",
     "GR": "shipping",
     "GD": "devolution",
+}
+INVOICEXPRESS_CREDENTIAL_FIELDS = {
+    "invoicexpress_account_name",
+    "invoicexpress_api_key",
+    "invoicexpress_test_account_name",
+    "invoicexpress_test_api_key",
 }
 
 
@@ -30,11 +32,7 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         # it that have no fiscal configuration yet. Fiscal providers only
         # apply to Portuguese companies.
         providers = self.filtered(
-            lambda p: (
-                p.code == "invoicexpress"
-                and p.invoicexpress_account_name
-                and p.invoicexpress_api_key
-            )
+            lambda p: p.code == "invoicexpress" and p._has_invoicexpress_account()
         )
         for provider in providers:
             companies = self.env["res.company"].search(
@@ -62,15 +60,14 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
     def create(self, vals_list):
         res = super().create(vals_list)
         if any(
-            {"invoicexpress_account_name", "invoicexpress_api_key"} & set(vals)
-            for vals in vals_list
+            INVOICEXPRESS_CREDENTIAL_FIELDS.intersection(vals) for vals in vals_list
         ):
             res._update_default_doctype()
         return res
 
     def write(self, vals):
         res = super().write(vals)
-        if {"invoicexpress_account_name", "invoicexpress_api_key"} & set(vals):
+        if INVOICEXPRESS_CREDENTIAL_FIELDS.intersection(vals):
             self._update_default_doctype()
         return res
 
@@ -79,12 +76,14 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
     def _transport_document_type(self, picking):
         """AT transport code for a picking, or False when unsupported.
 
-        The operation type's ``l10n_pt_doc_type`` decides; only the
-        types InvoiceXpress issues through its transports/shippings/
+        The picking's stored type decides — the snapshot already
+        carries the operation type's pin or a manual override, and the
+        issuance pre-flight guarantees it is set. Only the types
+        InvoiceXpress issues through its transports/shippings/
         devolutions endpoints qualify.
         """
         picking.ensure_one()
-        doc_type = picking.picking_type_id.l10n_pt_doc_type or picking.l10n_pt_doc_type
+        doc_type = picking.l10n_pt_doc_type
         return doc_type if doc_type in TRANSPORT_DOC_TYPES else False
 
     # -- l10n_pt.fiscal.provider contract (stock sources) --------------------
@@ -103,8 +102,8 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             provider = self._get_provider("invoicexpress", company=record.company_id)
             return bool(
                 company.account_fiscal_country_id.code == "PT"
-                and provider.invoicexpress_account_name
-                and provider.invoicexpress_api_key
+                and provider
+                and provider._has_invoicexpress_account()
             )
         return super()._is_available(record)
 
@@ -112,8 +111,21 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         if self.code != "invoicexpress":
             return super()._get_document_type(document)
         if document._name == "stock.picking":
-            return self._transport_document_type(document)
+            # Derivation input for the picking snapshot: the operation
+            # type's pin is the default document type, nothing else.
+            # What actually gets issued is whatever the picking carries
+            # — the snapshot or a manual override — resolved through
+            # ``_transport_document_type`` at issuance time. The two
+            # directions must not share one implementation or the
+            # derivation becomes circular.
+            doc_type = document.picking_type_id.l10n_pt_doc_type
+            return doc_type if doc_type in TRANSPORT_DOC_TYPES else False
         return super()._get_document_type(document)
+
+    def _supports_document_series(self, document):
+        if self.code == "invoicexpress" and document._name == "stock.picking":
+            return True
+        return super()._supports_document_series(document)
 
     def _check_document_before_issue(self, document):
         if self.code != "invoicexpress":
@@ -131,16 +143,16 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
                     "InvoiceXpress issues only transport documents "
                     "(GT/GR/GD) on deliveries; %(type)s is not "
                     "supported on operation type %(ptype)s.",
-                    type=(
-                        document.picking_type_id.l10n_pt_doc_type
-                        or document.l10n_pt_doc_type
-                        or self.env._("none")
-                    ),
+                    type=(document.l10n_pt_doc_type or self.env._("none")),
                     ptype=document.picking_type_id.display_name,
                 )
             )
         document._validate_invoicexpress_tax_exemption()
         document._validate_invoicexpress_addresses()
+        if document._l10n_pt_doc_series_for(document.l10n_pt_doc_type):
+            # Surface series problems before the remote call — the
+            # live revalidation runs again inside the payload build.
+            self._resolve_document_sequence_id(document)
 
     def _create_fiscal_document(self, document):
         if self.code != "invoicexpress":
@@ -165,10 +177,14 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
                     "InvoiceXpress transport document."
                 )
             )
-        self._check_document_before_issue(picking)
+        # ``_check_document_before_issue`` already ran in
+        # ``l10n_pt_create_document`` — calling it again here would
+        # repeat the live sequence lookup.
         doc_type = self._transport_document_type(picking)
         doctype = TRANSPORT_DOC_TYPES[doc_type]
-        config = picking.picking_type_id
+        # Freeze the account credentials for this issuance: creation
+        # and finalization must hit the same InvoiceXpress account.
+        config = self._get_config(picking.picking_type_id)
         payload = picking._prepare_invoicexpress_vals()
         response = self._call(
             config, f"{doctype}s.json", "POST", payload=payload
@@ -200,72 +216,47 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             )
         # ``additional`` moves the picking's document pointer to the
         # newest guia; the registry keeps every issued document.
-        picking._l10n_pt_store_document(
-            remote_id, f"{doc_type} {seqnum}", additional=True
-        )
-        self._register_transport_document(
-            picking, doc_type, remote_id, seqnum, permalink
-        )
-
-    def _register_transport_document(
-        self, picking, doc_type, remote_id, seqnum, permalink
-    ):
-        """Store the issued guia in the fiscal registry.
-
-        Every provider-issued transport document gets a
-        ``document_kind = "transport"`` row; several rows may share the
-        same ``related_ref`` picking.
-        """
-        picking.ensure_one()
         number = f"{doc_type} {seqnum}"
-        vals = {
-            "provider": self.code,
-            "company_id": picking.company_id.id,
-            "doc_type": doc_type,
-            "document_kind": "transport",
-            "remote_id": str(remote_id),
-            "name": number,
-            "date": fields.Date.to_date(picking.date_done or picking.scheduled_date)
-            or fields.Date.context_today(picking),
-            "currency_id": picking.company_id.currency_id.id,
-            "preview_url": permalink or False,
-        }
-        try:
-            self.env["l10n_pt.fiscal.document"].sudo()._register_document(
-                vals, source=picking
-            )
-        except Exception:
-            # The remote document is already issued; a registry failure
-            # must not roll the validation back and wedge every retry.
-            # The picking still carries the provider identity through
-            # l10n_pt_doc_id; only the audit row is lost.
-            _logger.exception(
-                "InvoiceXpress transport document %s could not be "
-                "registered in the fiscal registry",
-                remote_id,
-            )
+        picking._l10n_pt_store_document(
+            remote_id,
+            number,
+            additional=True,
+            extra={"invoicexpress_issued_account": config["account_name"].lower()},
+        )
+        picking._l10n_pt_record_issued_transport(
+            self.code,
+            config["account_name"].lower(),
+            doc_type,
+            remote_id,
+            number,
+            preview_url=permalink,
+        )
 
-    def _cancel_fiscal_document(self, document):
-        if self.code != "invoicexpress":
-            return super()._cancel_fiscal_document(document)
-        if document._name != "stock.picking":
-            return super()._cancel_fiscal_document(document)
-        picking = document
-        picking.ensure_one()
-        documents = picking._l10n_pt_fiscal_documents()
-        if not documents:
-            return
-        config = picking.picking_type_id
-        for fiscal_document in documents.sorted("id"):
-            self._annul_transport_document(config, fiscal_document)
+    def _invoicexpress_verification_target(self, source, fiscal_document):
+        if (
+            self.code == "invoicexpress"
+            and source._name == "stock.picking"
+            and fiscal_document.document_kind == "transport"
+        ):
+            return source.picking_type_id, TRANSPORT_DOC_TYPES.get(
+                fiscal_document.doc_type
+            )
+        return super()._invoicexpress_verification_target(source, fiscal_document)
 
     def _cancel_fiscal_document_row(self, fiscal_document):
         if self.code != "invoicexpress":
             return super()._cancel_fiscal_document_row(fiscal_document)
-        picking = fiscal_document.related_ref
+        picking = fiscal_document._get_source_record()
         if not picking or picking._name != "stock.picking":
             return super()._cancel_fiscal_document_row(fiscal_document)
-        self._annul_transport_document(picking.picking_type_id, fiscal_document)
+        config = self._invoicexpress_historical_config(
+            picking.picking_type_id,
+            picking,
+            fiscal_document.doc_remote_id,
+            fiscal_document=fiscal_document,
+            require_account=True,
+        )
+        self._annul_transport_document(config, fiscal_document)
 
     def _annul_transport_document(self, config, fiscal_document):
         """Void one transport document on InvoiceXpress; idempotent.
@@ -274,11 +265,11 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         ``change-state``; the reason is mandatory, like on invoices.
         """
         doctype = TRANSPORT_DOC_TYPES.get(fiscal_document.doc_type)
-        remote_id = fiscal_document.remote_id
+        remote_id = fiscal_document.doc_remote_id
         if not doctype or not remote_id:
             return
         if self._remote_document_status(config, doctype, remote_id) == "canceled":
-            fiscal_document.action_cancel()
+            fiscal_document._record_cancellation()
             return
         reason = self._l10n_pt_cancel_reason()
         self._call(
@@ -287,7 +278,44 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             "PUT",
             payload={doctype: {"state": "canceled", "message": reason}},
         )
-        fiscal_document.action_cancel()
+        fiscal_document._record_cancellation()
+
+    def _annul_unregistered_document(self, document):
+        # The remote guide still exists when the registry write failed
+        # after issuance; void it from the picking's document pointer.
+        if self.code != "invoicexpress":
+            return super()._annul_unregistered_document(document)
+        if document._name != "stock.picking":
+            return super()._annul_unregistered_document(document)
+        document.ensure_one()
+        remote_id = document.l10n_pt_doc_id
+        if not remote_id:
+            return
+        doc_type = self._transport_document_type(document)
+        doctype = TRANSPORT_DOC_TYPES.get(doc_type)
+        if not doctype:
+            # The remote document exists but its type cannot be mapped —
+            # refusing beats silently orphaning it on the provider.
+            raise exceptions.UserError(
+                self.env._(
+                    "Cannot cancel the remote document of %(doc)s: %(type)s "
+                    "is not a supported InvoiceXpress transport type.",
+                    doc=document.display_name,
+                    type=(doc_type or self.env._("none")),
+                )
+            )
+        config = self._invoicexpress_historical_config(
+            document.picking_type_id, document, remote_id, require_account=True
+        )
+        if self._remote_document_status(config, doctype, remote_id) == "canceled":
+            return
+        reason = self._l10n_pt_cancel_reason()
+        self._call(
+            config,
+            f"{doctype}s/{remote_id}/change-state.json",
+            "PUT",
+            payload={doctype: {"state": "canceled", "message": reason}},
+        )
 
     def _get_fiscal_document_pdf(self, document, remote_id=None):
         if self.code != "invoicexpress":
@@ -302,4 +330,7 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             return
         if not self._transport_document_type(picking):
             return
-        return self._fetch_document_pdf(picking.picking_type_id, remote_id)
+        config = self._invoicexpress_historical_config(
+            picking.picking_type_id, picking, remote_id, require_account=True
+        )
+        return self._fetch_document_pdf(config, remote_id)

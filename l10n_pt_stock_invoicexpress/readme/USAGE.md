@@ -9,9 +9,9 @@ issuance) and the InvoiceXpress group. Both ends of the transport need
 a complete address — street, city, ZIP and country — or validation
 fails with a clear error before any provider call.
 
-Guia issuance and annulment follow the fiscal provider framework:
+Guia issuance and cancellation follow the fiscal provider framework:
 **New Legal Transport Document** issues an additional guia (each
 issuance consumes a new document number), and every issued document
-is annulled individually from its **Fiscal Documents** registry row —
+is cancelled individually from its **Fiscal Documents** registry row —
 fill in the cancellation reason there first, as InvoiceXpress requires
 it.

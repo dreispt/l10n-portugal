@@ -16,6 +16,15 @@ msgstr ""
 "X-Generator: Weblate 5.10.4\n"
 
 #. module: l10n_pt_stock_invoicexpress
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
+#: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
+msgid ""
+"Cannot cancel the remote document of %(doc)s: %(type)s is not a supported "
+"InvoiceXpress transport type."
+msgstr "Não é possível anular o documento remoto de %(doc)s: %(type)s não é um tipo de documento de transporte InvoiceXpress suportado."
+
+#. module: l10n_pt_stock_invoicexpress
 #: model:ir.model,name:l10n_pt_stock_invoicexpress.model_res_config_settings
 msgid "Config Settings"
 msgstr "Configuração de Definições"
@@ -174,6 +183,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__invoicexpress_provider_code
 msgid "Invoicexpress Provider Code"
 msgstr ""
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__invoicexpress_issued_account
+msgid "Issuing InvoiceXpress Account"
+msgstr "Conta InvoiceXpress Emissora"
 
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model,name:l10n_pt_stock_invoicexpress.model_l10n_pt_fiscal_provider

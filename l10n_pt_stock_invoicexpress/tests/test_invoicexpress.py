@@ -6,16 +6,21 @@ from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import Form, common
 
+from odoo.addons.l10n_pt_account_invoicexpress.tests import invoicexpress_mock
 from odoo.addons.l10n_pt_account_invoicexpress.tests.invoicexpress_mock import (
     mock_request_side_effect,
+    mock_response,
 )
 from odoo.addons.l10n_pt_account_invoicexpress.tests.test_invoicexpress import (
     TestInvoiceXpress,
 )
+from odoo.addons.l10n_pt_stock_fiscal_provider.tests.common import (
+    StockFiscalWorkflow,
+)
 
 
 @common.tagged("-at_install", "post_install")
-class TestInvoiceXpressStock(TestInvoiceXpress):
+class TestInvoiceXpressStock(StockFiscalWorkflow, TestInvoiceXpress):
     def setUp(self):
         super().setUp()
         self.StockPicking = self.env["stock.picking"]
@@ -57,41 +62,20 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         )
 
     @patch("requests.request")
-    def test_102_create_invoicexpress_picking(self, mock_request):
+    def test_workflow_issue_and_cancel_delivery_guides(self, mock_request):
+        """A delivery and its extra guide use distinct issuance keys."""
         mock_request.side_effect = mock_request_side_effect
-        # Create a new picking with one product
-        picking_form = Form(self.StockPicking)
-        picking_form.partner_id = self.partnerA
-        picking_form.picking_type_id = self.warehouse.out_type_id
-        scheduled_date = fields.Datetime.now() + timedelta(days=1)
-        picking_form.scheduled_date = scheduled_date
-        picking_form.origin = "Picking-Test"
-        with picking_form.move_ids.new() as move_line:
-            move_line.product_id = self.productA
-            move_line.product_uom_qty = 2
-        self.delivery_order = picking_form.save()
-        self.assertTrue(self.delivery_order.scheduled_date)
-
+        picking = self._make_outgoing_picking()
+        self._check_delivery_workflow(picking, self.provider, "GT")
+        self.assertEqual(picking.l10n_pt_doc_type, "GT")
+        self.assertTrue(picking.l10n_pt_doc_number.startswith("GT "))
         self.assertEqual(
-            self.delivery_order.partner_id.country_id,
-            self.pt_country,
-            "Country is Portugal",
-        )
-
-        self.delivery_order.action_confirm()
-        self.delivery_order.action_assign()
-        self.delivery_order.move_line_ids.filtered(
-            lambda ml: ml.product_id == self.productA
-        ).quantity = 2.0
-        self.assertEqual(
-            self.delivery_order.state, "assigned", "Delivery Order assigned"
-        )
-
-        self.delivery_order.button_validate()
-        self.assertTrue(self.delivery_order.l10n_pt_doc_id)
-        self.assertTrue(self.delivery_order.l10n_pt_doc_number.startswith("GT "))
-        self.assertEqual(
-            self.delivery_order.l10n_pt_doc_type, "GT", "AT transport type"
+            [
+                json.loads(call.kwargs["data"]).get("proprietary_uid")
+                for call in mock_request.call_args_list
+                if call.args[0] == "POST" and call.args[1].endswith("/transports.json")
+            ],
+            [f"ODOO-{picking.id}-1", f"ODOO-{picking.id}-2"],
         )
 
     def _create_exempt_product(self, name="Exempt Product", reason="M01"):
@@ -260,7 +244,8 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         picking = self._create_picking(product)
         picking.button_validate()
         document = self.env["l10n_pt.fiscal.document"].search(
-            [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            limit=1,
         )
         self.assertEqual(document.state, "done")
         # A second issued document on the same picking (e.g. a reissued
@@ -268,22 +253,24 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         sibling = (
             self.env["l10n_pt.fiscal.document"]
             .sudo()
-            ._register_document(
+            .create_fiscal_doc(
                 {
                     "provider": "invoicexpress",
+                    "provider_account": "-",
                     "company_id": self.company.id,
                     "doc_type": "GT",
                     "document_kind": "transport",
-                    "remote_id": "99999999",
+                    "doc_remote_id": "99999999",
                     "currency_id": self.company.currency_id.id,
                 },
                 source=picking,
+                backfill=True,
             )
         )
 
         mock_request.reset_mock()
         document.cancel_reason = "Emitida por engano"
-        document.action_l10n_pt_cancel_document()
+        document.action_cancel_document()
 
         void_calls = [
             call
@@ -292,7 +279,7 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         ]
         self.assertEqual(len(void_calls), 1)
         self.assertIn(
-            f"/transports/{document.remote_id}/change-state.json",
+            f"/transports/{document.doc_remote_id}/change-state.json",
             void_calls[0].args[1],
         )
         # Guide documents cancel with state "canceled" plus a mandatory
@@ -304,6 +291,124 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         sibling.invalidate_recordset()
         self.assertEqual(document.state, "cancel")
         self.assertEqual(sibling.state, "done")
+
+    @patch("requests.request")
+    def test_cancel_guide_refuses_a_different_invoicexpress_account(self, mock_request):
+        """A transport row issued under a different InvoiceXpress account
+        refuses to cancel remotely; restoring the issuing account — even
+        with rotated credentials — lets the annulment through."""
+        mock_request.side_effect = mock_request_side_effect
+        picking = self._make_outgoing_picking()
+        picking.button_validate()
+        document = self.env["l10n_pt.fiscal.document"].search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            limit=1,
+        )
+        self.assertEqual(document.provider_account, "account")
+        self.provider.invoicexpress_account_name = "DIFFERENT"
+        mock_request.reset_mock()
+
+        with self.assertRaisesRegex(UserError, "Configure the original account"):
+            document.action_cancel_document()
+        mock_request.assert_not_called()
+        self.assertEqual(document.state, "done")
+
+        self.provider.write(
+            {
+                "invoicexpress_account_name": "ACCOUNT",
+                "invoicexpress_api_key": "ROTATED",
+            }
+        )
+        document.action_cancel_document()
+        self.assertEqual(document.state, "cancel")
+
+    @patch("requests.request")
+    def test_legacy_guide_verifies_before_cancellation(self, mock_request):
+        """A transport guide issued before account tracking refuses to
+        cancel until its account is verified: the remote read must
+        return the guide's own legal number, and sibling documents of
+        the same picking stay untouched."""
+        mock_request.side_effect = mock_request_side_effect
+        picking = self._make_outgoing_picking()
+        picking.button_validate()
+        document = self.env["l10n_pt.fiscal.document"].search(
+            [("source_model", "=", "stock.picking"), ("source_id", "=", picking.id)],
+            limit=1,
+        )
+        self.assertEqual(document.document_kind, "transport")
+        # A second issued document on the same picking must survive
+        # both the verification and the annulment.
+        sibling = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .create_fiscal_doc(
+                {
+                    "provider": "invoicexpress",
+                    "provider_account": "-",
+                    "company_id": self.company.id,
+                    "doc_type": "GT",
+                    "document_kind": "transport",
+                    "doc_remote_id": "99999999",
+                    "currency_id": self.company.currency_id.id,
+                },
+                source=picking,
+                backfill=True,
+            )
+        )
+        # A genuinely old issue carries no account evidence anywhere.
+        self._set_fixture_issuing_account(document, "-")
+        picking.invoicexpress_issued_account = False
+        remote_id = document.doc_remote_id
+        doc_name = document.name
+        doc_type = document.doc_type
+        mock_request.reset_mock()
+
+        with self.assertRaisesRegex(
+            UserError, "Verify the issuing InvoiceXpress account"
+        ):
+            document.action_cancel_document()
+        mock_request.assert_not_called()
+        self.assertEqual(document.state, "done")
+
+        # A remote guide numbered differently cannot vouch for the
+        # issuing account.
+        mock_request.side_effect = None
+        mock_request.return_value = mock_response(
+            {
+                "transport": {
+                    "id": int(remote_id),
+                    "inverted_sequence_number": "OTHER/1",
+                    "status": "final",
+                }
+            }
+        )
+        with self.assertRaisesRegex(UserError, "does not match"):
+            document.action_invoicexpress_verify_issuing_account()
+        mock_request.assert_called_once()
+        self.assertEqual(mock_request.call_args[0][0], "GET")
+        self.assertEqual(document.provider_account, "-")
+
+        mock_request.reset_mock()
+        mock_request.side_effect = mock_request_side_effect
+        document.action_invoicexpress_verify_issuing_account()
+        document.invalidate_recordset()
+        self.assertEqual(document.provider_account, "account")
+        self.assertEqual(document.action_open_related_document()["res_id"], picking.id)
+        self.assertEqual(document.doc_remote_id, remote_id)
+        self.assertEqual(document.name, doc_name)
+        self.assertEqual(document.doc_type, doc_type)
+        self.assertEqual(document.state, "done")
+        mock_request.assert_called_once()
+        self.assertEqual(mock_request.call_args[0][0], "GET")
+        self.assertIn(f"/transports/{remote_id}.json", mock_request.call_args[0][1])
+
+        document.cancel_reason = "Emitida por engano"
+        document.action_cancel_document()
+        document.invalidate_recordset()
+        sibling.invalidate_recordset()
+        self.assertEqual(document.state, "cancel")
+        self.assertEqual(sibling.state, "done")
+        self.assertEqual(sibling.provider_account, "-")
 
     @patch("requests.request")
     def test_170_transport_items_include_entire_package_contents(self, mock_request):
@@ -349,6 +454,181 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         items = self._transport_payload(mock_request)["items"]
         self.assertEqual(len(items), 1)
         self.assertIn("(Lot: LOT-1)", items[0]["description"])
+
+    @patch("requests.request")
+    def test_190_type_override_issues_the_selected_document_type(self, mock_request):
+        """A warehouse operator shipping goods back to a supplier needs
+        a GR rather than the delivery's derived GT: they change the
+        document type on the picking and validation issues a shipping
+        (GR) document."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product()
+        picking = self._create_picking(product)
+        self.assertEqual(picking.l10n_pt_doc_type, "GT")
+
+        picking.l10n_pt_doc_type = "GR"
+        picking.button_validate()
+
+        self.assertTrue(picking.l10n_pt_doc_number.startswith("GR "))
+        shipped = any(
+            call.args[0] == "POST" and call.args[1].endswith("/shippings.json")
+            for call in mock_request.call_args_list
+        )
+        self.assertTrue(shipped, "a shipping document was created remotely")
+        transported = any(
+            call.args[0] == "POST" and call.args[1].endswith("/transports.json")
+            for call in mock_request.call_args_list
+        )
+        self.assertFalse(transported, "no transport document was created")
+
+    @patch("requests.request")
+    def test_200_cleared_type_waives_the_legal_document(self, mock_request):
+        """An operator moving goods that need no legal transport
+        document clears the type on the picking: validation completes
+        without issuing anything, printing gives the plain delivery
+        slip, and the explicit issue action explains the type is
+        missing rather than silently skipping."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product()
+        picking = self._create_picking(product)
+
+        picking.l10n_pt_doc_type = False
+        picking.button_validate()
+
+        self.assertEqual(picking.state, "done")
+        self.assertFalse(picking.l10n_pt_doc_id)
+        created = any(
+            call.args[0] == "POST" and call.args[1].endswith((".json",))
+            for call in mock_request.call_args_list
+            if "/transports.json" in call.args[1]
+            or "/shippings.json" in call.args[1]
+            or "/devolutions.json" in call.args[1]
+        )
+        self.assertFalse(created, "no transport document was created remotely")
+
+        picking.action_l10n_pt_print()
+
+        with self.assertRaisesRegex(UserError, "missing the legal document type"):
+            picking.action_l10n_pt_issue_document()
+
+    @patch("requests.request")
+    def test_210_manual_type_survives_derivation_refreshes(self, mock_request):
+        """The operator's type choice is theirs: writing the picking —
+        which refreshes the derived fiscal defaults — never reverts a
+        manually selected type back to the operation type's pin."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product()
+        picking = self._create_picking(product)
+
+        picking.l10n_pt_doc_type = "GR"
+        # The write itself already triggered the derivation refresh;
+        # reselecting the operation type triggers it once more.
+        picking.picking_type_id = self.warehouse.out_type_id
+
+        self.assertEqual(picking.l10n_pt_doc_type, "GR")
+        picking.button_validate()
+        self.assertTrue(picking.l10n_pt_doc_number.startswith("GR "))
+
+    @patch("requests.request")
+    def test_220_type_chosen_at_creation_survives_validation(self, mock_request):
+        """An operator creating a delivery picks the document type in
+        the creation form itself: the choice is theirs from the start,
+        and validating issues the type they chose — the derivation
+        never reverts it to the operation type's pin."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product()
+        self.env["stock.quant"]._update_available_quantity(
+            product, self.warehouse.lot_stock_id, 1
+        )
+        picking_form = Form(self.StockPicking)
+        picking_form.partner_id = self.partnerA
+        picking_form.picking_type_id = self.warehouse.out_type_id
+        picking_form.scheduled_date = fields.Datetime.now() + timedelta(days=1)
+        picking_form.l10n_pt_doc_type = "GR"
+        with picking_form.move_ids.new() as move:
+            move.product_id = product
+            move.product_uom_qty = 1
+        picking = picking_form.save()
+        picking.action_confirm()
+        picking.action_assign()
+        picking.move_line_ids.quantity = 1.0
+
+        picking.button_validate()
+
+        self.assertTrue(picking.l10n_pt_doc_number.startswith("GR "))
+
+    def _make_outgoing_picking(self):
+        picking_form = Form(self.StockPicking)
+        picking_form.partner_id = self.partnerA
+        picking_form.picking_type_id = self.warehouse.out_type_id
+        picking_form.scheduled_date = fields.Datetime.now() + timedelta(days=1)
+        with picking_form.move_ids.new() as move:
+            move.product_id = self.productA
+            move.product_uom_qty = 1
+        picking = picking_form.save()
+        picking.action_confirm()
+        picking.action_assign()
+        picking.move_line_ids.quantity = 1.0
+        return picking
+
+    def _register_transport_series(self):
+        """The backoffice AT-registers the 2026 série for transport."""
+        for seq in invoicexpress_mock._SEQUENCES:
+            if seq["id"] == 146090:
+                seq["current_transport_validation_code"] = "GTAB1234"
+
+    @patch("requests.request")
+    def test_guide_series_pick_sends_the_live_sequence_id(self, mock_request):
+        """The warehouse operator picks the 2026 (GT) series on the
+        delivery — the transport guide issues numbered on that série's
+        registered transport sequence instead of the account default."""
+        self._register_transport_series()
+        self._sync_mock_series(mock_request)
+        picking = self._make_outgoing_picking()
+        picking.l10n_pt_doc_series_id = self._get_series("146090:GT")
+
+        picking.button_validate()
+
+        payload = self._transport_payload(mock_request)
+        self.assertEqual(payload.get("sequence_id"), 146096)
+
+    @patch("requests.request")
+    def test_guide_without_series_uses_the_provider_default(self, mock_request):
+        """Series are optional on guides too: validating a delivery
+        without a pick issues the transport document carrying no
+        series — the InvoiceXpress account default applies."""
+        mock_request.side_effect = mock_request_side_effect
+        picking = self._make_outgoing_picking()
+        self.assertFalse(picking.l10n_pt_doc_series_id)
+
+        picking.button_validate()
+
+        payload = self._transport_payload(mock_request)
+        self.assertNotIn("sequence_id", payload)
+
+    @patch("requests.request")
+    def test_guide_ineligible_series_blocks_validation(self, mock_request):
+        """The picked série loses its transport AT registration in the
+        backoffice after the pick. Validating the delivery must fail —
+        a silent fallback to the account default would certify the
+        goods movement on the wrong series."""
+        self._register_transport_series()
+        self._sync_mock_series(mock_request)
+        picking = self._make_outgoing_picking()
+        picking.l10n_pt_doc_series_id = self._get_series("146090:GT")
+        for seq in invoicexpress_mock._SEQUENCES:
+            if seq["id"] == 146090:
+                seq["current_transport_validation_code"] = "N/D"
+
+        with self.assertRaises(UserError):
+            picking.button_validate()
+
+        posts = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "POST" and "transports.json" in call.args[1]
+        ]
+        self.assertFalse(posts)
 
     def _transport_payload(self, mock_request):
         call = next(

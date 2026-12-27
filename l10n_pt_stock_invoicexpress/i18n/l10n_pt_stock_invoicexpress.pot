@@ -34,6 +34,15 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
+#: code:addons/l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py:0
+msgid ""
+"Cannot cancel the remote document of %(doc)s: %(type)s is not a supported "
+"InvoiceXpress transport type."
+msgstr ""
+
+#. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking_type__invoicexpress_provider_code
 msgid "Code"
 msgstr ""
@@ -133,6 +142,11 @@ msgstr ""
 #. module: l10n_pt_stock_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__invoicexpress_provider_code
 msgid "Invoicexpress Provider Code"
+msgstr ""
+
+#. module: l10n_pt_stock_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_stock_invoicexpress.field_stock_picking__invoicexpress_issued_account
+msgid "Issuing InvoiceXpress Account"
 msgstr ""
 
 #. module: l10n_pt_stock_invoicexpress

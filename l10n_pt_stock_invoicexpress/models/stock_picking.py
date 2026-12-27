@@ -23,6 +23,11 @@ class StockPicking(models.Model):
     invoicexpress_provider_code = fields.Char(
         compute="_compute_invoicexpress_provider_code"
     )
+    invoicexpress_issued_account = fields.Char(
+        string="Issuing InvoiceXpress Account",
+        readonly=True,
+        copy=False,
+    )
 
     # Transport documents are domestic PT documents: a picking for a
     # partner in another country never gets one, like the 19.0
@@ -128,7 +133,15 @@ class StockPicking(models.Model):
         addr_to_vals = address_to._prepare_invoicexpress_shipping_vals()
 
         item_vals = self._prepare_invoicexpress_lines()
+        provider = self.l10n_pt_doc_provider_id
         vals = {
+            # Deterministic idempotency key scoped to the issuance
+            # intent: a repost after a mid-issuance failure resends the
+            # same uid instead of minting a duplicate guide, while a
+            # deliberate additional document gets the next ordinal.
+            "proprietary_uid": (
+                f"ODOO-{self.id}-{provider._l10n_pt_issuance_ordinal()}"
+            ),
             doctype: {
                 "date": shipping_date.strftime("%d/%m/%Y"),
                 "due_date": (
@@ -143,10 +156,17 @@ class StockPicking(models.Model):
                 "reference": self.origin or "",
                 "client": customer_vals,
                 "items": item_vals,
-            }
+            },
         }
         if exempt_code:
             vals[doctype]["tax_exemption"] = exempt_code
+        # A selected series is honored through its live category
+        # sequence id; no selection sends nothing — the provider
+        # account default applies.
+        if provider.code == "invoicexpress":
+            sequence_id = provider._resolve_document_sequence_id(self)
+            if sequence_id:
+                vals[doctype]["sequence_id"] = sequence_id
         return vals
 
     def _validate_invoicexpress_tax_exemption(self):
@@ -182,7 +202,7 @@ class StockPicking(models.Model):
     def _invoicexpress_doctype(self):
         """InvoiceXpress endpoint vocabulary for this picking's AT type."""
         self.ensure_one()
-        doc_type = self.picking_type_id.l10n_pt_doc_type or self.l10n_pt_doc_type
+        doc_type = self.l10n_pt_doc_type
         doctype = TRANSPORT_DOC_TYPES.get(doc_type)
         if not doctype:
             raise exceptions.UserError(

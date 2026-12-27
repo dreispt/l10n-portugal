@@ -8,20 +8,20 @@
             ref="l10n_pt_account_invoicexpress.res_config_settings_view_form"
         />
         <field name="arch" type="xml">
-            <xpath
-                expr="//setting[@id='l10n_pt_invoicexpress_doc_issuance']/div"
-                position="inside"
-            >
-                <div class="row" invisible="not invoicexpress_provider_id">
-                    <label for="invoicexpress_guide_policy" string="Guides" />
+            <xpath expr="//block[@id='l10n_pt_fiscal_transport']" position="inside">
+                <setting
+                    id="l10n_pt_invoicexpress_guide_issuance"
+                    string="Guides"
+                    invisible="not invoicexpress_provider_id"
+                >
                     <field name="invoicexpress_guide_policy" />
-                </div>
-                <div class="text-muted mb-2">
-                    Automatic issues at picking validation. On Print
-                    issues when the delivery slip is printed. Manual
-                    requires the explicit action and blocks printing
-                    until then.
-                </div>
+                    <div class="text-muted mb-2">
+                        Automatic issues at picking validation. On Print
+                        issues when the delivery slip is printed. Manual
+                        requires the explicit action and blocks printing
+                        until then.
+                    </div>
+                </setting>
             </xpath>
         </field>
     </record>
