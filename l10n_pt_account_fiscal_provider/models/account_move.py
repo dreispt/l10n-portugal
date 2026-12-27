@@ -37,7 +37,6 @@ class AccountMove(models.Model):
     )
     l10n_pt_doc_is_valid_transport = fields.Boolean(
         string="Valid as Transport Document",
-        default=lambda self: self.env.company.l10n_pt_doc_is_valid_transport_default,
         help="The invoice doubles as a transport document: enabling "
         "prepends the transport mentions required by law (loading "
         "place, unloading place, transport date and time) to the "
@@ -52,6 +51,16 @@ class AccountMove(models.Model):
         "out_invoice": ("FT", "FR"),
         "out_refund": ("NC",),
     }
+
+    @api.model
+    def default_get(self, fields_list):
+        defaults = super().default_get(fields_list)
+        field = "l10n_pt_doc_is_valid_transport"
+        # A field default also runs during schema initialization, before
+        # the company setting's column may exist.
+        if field in fields_list and field not in defaults:
+            defaults[field] = self.env.company.l10n_pt_doc_is_valid_transport_default
+        return defaults
 
     @api.depends("move_type", "journal_id", "l10n_pt_doc_provider_id")
     def _compute_l10n_pt_doc_enabled(self):
