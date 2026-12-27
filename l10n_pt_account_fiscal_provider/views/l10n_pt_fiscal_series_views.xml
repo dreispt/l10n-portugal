@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Preserve the accounting action XML ID for existing integrations. -->
+    <record id="action_l10n_pt_fiscal_series" model="ir.actions.act_window">
+        <field name="name">Portugal Document Series</field>
+        <field name="res_model">l10n_pt.fiscal.series</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No document series synced yet.
+            </p>
+            <p>
+                Series are mirrored from the configured legal document
+                providers. Sync to fetch the series available to this
+                company.
+            </p>
+        </field>
+    </record>
+    <record id="view_l10n_pt_fiscal_series_list" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.series.list</field>
+        <field name="model">l10n_pt.fiscal.series</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_fiscal_document.view_l10n_pt_fiscal_series_list"
+        />
+        <field name="mode">extension</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+                    name="action_sync_from_providers"
+                    type="object"
+                    string="Sync"
+                    class="btn-primary"
+                    display="always"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>
