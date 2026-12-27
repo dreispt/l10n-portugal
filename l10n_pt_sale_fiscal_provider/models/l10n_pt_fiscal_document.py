@@ -1,11 +1,13 @@
 # Copyright (C) 2026 Daniel Reis <dreis.pt@gmail.com>
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
-import logging
+import requests
 
 from odoo import api, exceptions, fields, models
 
-_logger = logging.getLogger(__name__)
+from odoo.addons.l10n_pt_account_fiscal_provider.exceptions import (
+    L10nPtPdfDownloadError,
+)
 
 
 class L10nPtFiscalDocument(models.Model):
@@ -22,13 +24,13 @@ class L10nPtFiscalDocument(models.Model):
         ondelete="restrict",
     )
     l10n_pt_sale_cancel_reason = fields.Char(
-        string="Annulment Reason", readonly=True, copy=False
+        string="Sales Document Cancellation Reason", readonly=True, copy=False
     )
     l10n_pt_sale_cancelled_by = fields.Many2one(
-        "res.users", string="Annulled By", readonly=True, copy=False
+        "res.users", string="Cancelled By", readonly=True, copy=False
     )
     l10n_pt_sale_cancelled_date = fields.Datetime(
-        string="Annulled On", readonly=True, copy=False
+        string="Cancelled On", readonly=True, copy=False
     )
     payload_hash = fields.Char(
         readonly=True,
@@ -37,17 +39,12 @@ class L10nPtFiscalDocument(models.Model):
         "changed order payload means the stored PDF is stale.",
     )
 
-    @api.model
-    def _select_related_ref_models(self):
-        return super()._select_related_ref_models() + [("sale.order", "Sales Order")]
-
-    @api.depends("related_ref")
+    @api.depends("source_model", "source_id")
     def _compute_l10n_pt_sale_order_id(self):
-        for document in self:
-            source = document.related_ref
-            document.l10n_pt_sale_order_id = (
-                source if source and source._name == "sale.order" else False
-            )
+        self._compute_source_link("l10n_pt_sale_order_id")
+
+    def _source_models(self):
+        return super()._source_models() + ("sale.order",)
 
     @api.model
     def default_get(self, field_names):
@@ -60,16 +57,16 @@ class L10nPtFiscalDocument(models.Model):
     def create(self, vals_list):
         if not self.env.su:
             for vals in vals_list:
-                source = vals.get("related_ref")
-                if "related_ref" not in vals:
-                    source = self.default_get(["related_ref"]).get("related_ref")
-                self._l10n_pt_check_sale_registration(vals, source)
+                model = vals.get("source_model")
+                if "source_model" not in vals:
+                    model = self.default_get(["source_model"]).get("source_model")
+                self._l10n_pt_check_sale_registration(vals, model)
         return super().create(vals_list)
 
     def write(self, vals):
         if not self.env.su:
             self.check_access("write")
-            self._l10n_pt_check_sale_registration(vals, vals.get("related_ref"))
+            self._l10n_pt_check_sale_registration(vals, vals.get("source_model"))
             self._l10n_pt_check_no_sale_rows()
         return super().write(vals)
 
@@ -78,11 +75,11 @@ class L10nPtFiscalDocument(models.Model):
         if not self.env.su:
             self._l10n_pt_check_no_sale_rows()
 
-    def action_cancel(self):
-        # Do not let the registry's generic local-only action void sales rows.
+    def _record_cancellation(self):
+        # Sales cancellations go through their dedicated provider workflow.
         self.check_access("write")
         self._l10n_pt_check_no_sale_rows()
-        return super().action_cancel()
+        return super()._record_cancellation()
 
     def action_preview(self):
         # Check the caller's own access before returning a provider preview URL.
@@ -99,7 +96,7 @@ class L10nPtFiscalDocument(models.Model):
         )
         return {
             "type": "ir.actions.act_window",
-            "name": self.env._("Annul Fiscal Sales Document"),
+            "name": self.env._("Cancel Fiscal Sales Document"),
             "res_model": "l10n_pt.sale.fiscal.cancel",
             "view_mode": "form",
             "views": [(view.id, "form")],
@@ -124,16 +121,7 @@ class L10nPtFiscalDocument(models.Model):
                     "The original fiscal provider is not available for this order."
                 )
             )
-        try:
-            with self.env.cr.savepoint():
-                downloaded = self._l10n_pt_fetch_sale_pdf(order, provider)
-        except exceptions.UserError:
-            raise
-        except Exception:  # noqa: BLE001 - Do not expose unexpected provider errors.
-            _logger.warning("Could not retry the PDF for fiscal document %s", self.id)
-            raise exceptions.UserError(
-                self.env._("The fiscal PDF could not be downloaded. Try again later.")
-            ) from None
+        downloaded = self._l10n_pt_fetch_sale_pdf(order, provider)
         if not downloaded:
             raise exceptions.UserError(
                 self.env._("The provider's fiscal PDF is not ready. Try again later.")
@@ -144,29 +132,27 @@ class L10nPtFiscalDocument(models.Model):
         """Store a PDF only when the provider returns validated PDF bytes."""
         self.ensure_one()
         self.check_access("read")
-        content = provider._get_sale_fiscal_document_pdf(order, self)
+        try:
+            content = provider._get_sale_fiscal_document_pdf(order, self)
+        except (
+            L10nPtPdfDownloadError,
+            exceptions.AccessError,
+            exceptions.ValidationError,
+        ):
+            raise
+        except exceptions.UserError as error:
+            raise L10nPtPdfDownloadError(str(error)) from error
+        except requests.RequestException as error:
+            raise L10nPtPdfDownloadError(
+                self.env._("The fiscal PDF could not be downloaded. Try again later.")
+            ) from error
         if not isinstance(content, bytes) or not content.startswith(b"%PDF-"):
             return False
         # Serve the attachment under registry read access, not a public link.
-        attachments = self.env["ir.attachment"].sudo()
-        # Do not carry any client context into privileged creation.
-        # pylint: disable-next=context-overridden
-        attachments = attachments.with_context({})
-        attachment = attachments.create(
-            {
-                "name": f"{self.name}.pdf",
-                "res_model": self._name,
-                "res_id": self.id,
-                "res_field": False,
-                "company_id": self.company_id.id,
-                "type": "binary",
-                "public": False,
-                "access_token": False,
-                "mimetype": "application/pdf",
-                "raw": content,
-            }
-        )
-        self.sudo().pdf_attachment_id = attachment
+        # The fixed attachment values and registry write are internal bookkeeping
+        # for a row whose order access was checked above.
+        privileged = self.sudo()
+        privileged._create_pdf_attachment(f"{self.name}.pdf", content)
         return True
 
     def _l10n_pt_get_original_sale_provider(self):
@@ -205,23 +191,19 @@ class L10nPtFiscalDocument(models.Model):
         """Reject annulment if the selected document is not active."""
         if self.state != "done":
             raise exceptions.UserError(
-                self.env._("Only an active fiscal sales document can be annulled.")
+                self.env._("Only an active fiscal sales document can be cancelled.")
             )
 
-    def _l10n_pt_check_sale_registration(self, vals, source):
+    def _l10n_pt_check_sale_registration(self, vals, model):
         """Prevent manual assignment of registry rows to sales orders."""
-        if (
-            "l10n_pt_sale_order_id" in vals
-            or (isinstance(source, str) and source.startswith("sale.order,"))
-            or (isinstance(source, models.BaseModel) and source._name == "sale.order")
-        ):
+        if "l10n_pt_sale_order_id" in vals or model == "sale.order":
             raise exceptions.AccessError(
                 self.env._("Sales fiscal documents can only be registered by issuance.")
             )
 
     def _l10n_pt_check_no_sale_rows(self):
         """Keep sales history outside the registry's generic mutation paths."""
-        if self.sudo().filtered("l10n_pt_sale_order_id"):
+        if self.sudo().filtered(lambda row: row.source_model == "sale.order"):
             raise exceptions.UserError(
                 self.env._(
                     "Use the fiscal sales document workflow to manage this document."

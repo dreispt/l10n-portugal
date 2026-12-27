@@ -4,19 +4,19 @@
         <field name="name">l10n_pt.sale.fiscal.cancel.form</field>
         <field name="model">l10n_pt.sale.fiscal.cancel</field>
         <field name="arch" type="xml">
-            <form string="Annul Fiscal Sales Document">
+            <form string="Cancel Fiscal Sales Document">
                 <group>
                     <field name="fiscal_document_id" options="{'no_open': True}" />
                     <field
                         name="reason"
-                        placeholder="Why is this document being annulled?"
+                        placeholder="Why is this document being cancelled?"
                     />
                 </group>
                 <footer>
                     <button
                         name="action_confirm"
                         type="object"
-                        string="Annul Fiscal Document"
+                        string="Cancel Fiscal Document"
                         class="btn-primary"
                     />
                     <button string="Discard" special="cancel" class="btn-secondary" />

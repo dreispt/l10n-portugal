@@ -4,6 +4,13 @@
         id="report_saleorder_document"
         inherit_id="sale.report_saleorder_document"
     >
+        <!-- Manual Pro-forma only mode: quotations and orders are not
+             fiscal documents, so the title must say so. -->
+        <xpath expr="//t[@t-set='layout_document_title']" position="inside">
+            <span t-if="doc.l10n_pt_internal_document and not is_proforma">
+                — INTERNAL DOCUMENT
+            </span>
+        </xpath>
         <xpath expr="//div[@id='informations']" position="before">
             <div
                 t-if="doc.l10n_pt_pdf_uncertified"

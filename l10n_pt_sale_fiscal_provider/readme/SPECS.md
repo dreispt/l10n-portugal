@@ -261,3 +261,20 @@ the asynchronously generated provider PDF on first print.
 - [x] Only a document whose payload hash still matches the order may
   back a print; a stale document never serves as the certified copy,
   whatever the policy.
+
+### SF-16: Manual Pro-forma only policy
+
+**Status:** accepted
+**Date:** 2026-12-23
+
+- [x] `quotation_policy = manual_proforma` restricts fiscal issuance to
+  pro-forma prints: the quotation/order report maps to no document type,
+  so quotations and sales orders print straight from Odoo without
+  issuing anything, and the Issue button has nothing to issue for them.
+- [x] The printout must not look like a fiscal document: the report
+  title carries an INTERNAL DOCUMENT marking (a deliberate design, not
+  the red NON-CERTIFIED degradation banner, since nothing is missing).
+- [x] The pro-forma surface is untouched: printing or sending a
+  pro-forma still requires a current issued PF, exactly as in `manual`
+  mode — the print-time enforcement treats `manual_proforma` as a
+  manual variant for the documents it does map.

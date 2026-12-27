@@ -32,31 +32,26 @@
             name="name"
         >res.config.settings.form.l10n_pt_sale_fiscal_provider.account</field>
         <field name="model">res.config.settings</field>
-        <field name="inherit_id" ref="account.res_config_settings_view_form" />
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.res_config_settings_view_form"
+        />
         <field name="arch" type="xml">
-            <xpath
-                expr="//block[@id='l10n_pt_account_fiscal_provider']"
-                position="before"
-            >
-                <field name="country_code" invisible="1" />
-            </xpath>
-            <xpath
-                expr="//block[@id='l10n_pt_account_fiscal_provider']"
-                position="inside"
-            >
-                <setting
-                    id="l10n_pt_sale_fiscal_provider_account"
-                    string="Sales Fiscal Provider"
-                    company_dependent="1"
-                    invisible="country_code != 'PT'"
-                    help="Choose the provider for new legal sales documents (quotations, proformas) in this company. Leave empty to disable issuance."
-                >
-                    <field
-                        name="l10n_pt_sale_provider_id"
-                        domain="[('active', '=', True)]"
-                        options="{'no_create': True, 'no_open': True}"
-                    />
-                </setting>
+            <xpath expr="//block[@id='l10n_pt_fiscal_transport']" position="after">
+                <block id="l10n_pt_fiscal_sales" title="Certified Sales Docs">
+                    <setting
+                        id="l10n_pt_sale_fiscal_provider_account"
+                        string="Quotations and Pro Forma Invoices"
+                        company_dependent="1"
+                        help="Choose the fiscal provider for quotations and pro forma invoices in this company. Leave empty to disable certified issuance for these documents."
+                    >
+                        <field
+                            name="l10n_pt_sale_provider_id"
+                            domain="[('active', '=', True)]"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                    </setting>
+                </block>
             </xpath>
         </field>
     </record>

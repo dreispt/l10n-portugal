@@ -4,7 +4,7 @@
 import hashlib
 import json
 
-from odoo import api, exceptions, fields, models
+from odoo import exceptions, fields, models
 
 
 class L10nPtFiscalProvider(models.Model):
@@ -13,21 +13,20 @@ class L10nPtFiscalProvider(models.Model):
     # The quotation document family is owned by the sale module; the
     # account families live in l10n_pt_account_fiscal_provider.
     quotation_policy = fields.Selection(
-        selection="_get_quotation_policy_selection",
+        selection=[
+            ("manual_proforma", "Manual Pro-forma only"),
+            ("manual", "Manual"),
+            ("on_print", "On Print"),
+        ],
         string="Quotations",
         default="manual",
         required=True,
         help="Manual: printing or sending requires a current explicitly "
         "issued document. On Print: printing or sending issues the document "
-        "best-effort and fetches the PDF in the same go.",
+        "best-effort and fetches the PDF in the same go. Manual Pro-forma "
+        "only: quotations and sales orders are internal documents printed "
+        "from Odoo; only pro-forma prints issue fiscal documents.",
     )
-
-    @api.model
-    def _get_quotation_policy_selection(self):
-        return [
-            ("manual", self.env._("Manual")),
-            ("on_print", self.env._("On Print")),
-        ]
 
     def _get_sale_document_type(self, order, report_name):
         """Return the fiscal document type a printed sale report represents.
@@ -72,13 +71,15 @@ class L10nPtFiscalProvider(models.Model):
 
     def _get_sale_fiscal_document_pdf(self, order, fiscal_document):
         """Fetch the PDF for the specified registry row."""
-        return self._get_fiscal_document_pdf(order, remote_id=fiscal_document.remote_id)
+        return self._get_fiscal_document_pdf(
+            order, remote_id=fiscal_document.doc_remote_id
+        )
 
     def _void_sale_fiscal_document(self, order, fiscal_document, reason):
         """Annul this specific remote document or raise if annulment failed."""
         raise exceptions.UserError(
             self.env._(
-                "%(provider)s does not support annulling fiscal sales documents.",
+                "%(provider)s does not support cancelling fiscal sales documents.",
                 provider=self.name,
             )
         )

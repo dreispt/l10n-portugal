@@ -7,6 +7,10 @@ from urllib.parse import urlsplit
 from odoo import api, exceptions, fields, models
 from odoo.tools import SQL
 
+from odoo.addons.l10n_pt_account_fiscal_provider.exceptions import (
+    L10nPtPdfDownloadError,
+)
+
 _logger = logging.getLogger(__name__)
 
 _SALEORDER_REPORT = "sale.report_saleorder"
@@ -52,6 +56,23 @@ class SaleOrder(models.Model):
         help="An active fiscal document of the order's current-stage type "
         "matches the order payload.",
     )
+    l10n_pt_internal_document = fields.Boolean(
+        compute="_compute_l10n_pt_internal_document",
+        help="Quotations and sales orders print as internal documents; "
+        "only pro-forma invoices issue fiscal documents.",
+    )
+
+    def _prepare_invoice(self):
+        # Invoices doubling as transport documents load where the goods
+        # ship from: seed the invoice's loading address with the
+        # warehouse's. The warehouse lives in the optional sale_stock
+        # glue, so plain-sale installs fall back to the company
+        # address default on the invoice itself.
+        vals = super()._prepare_invoice()
+        warehouse = getattr(self, "warehouse_id", False)
+        if warehouse and warehouse.partner_id:
+            vals["l10n_pt_doc_loading_partner_id"] = warehouse.partner_id.id
+        return vals
 
     def write(self, vals):
         if vals.get("state") == "cancel":
@@ -168,7 +189,7 @@ class SaleOrder(models.Model):
         provider = self.company_id.l10n_pt_sale_provider_id
         if not provider or self.company_id.account_fiscal_country_id.code != "PT":
             return False
-        if provider.quotation_policy != "manual":
+        if provider.quotation_policy not in ("manual", "manual_proforma"):
             return False
         doc_type = provider._get_sale_document_type(self, report_name)
         if not doc_type:
@@ -199,6 +220,12 @@ class SaleOrder(models.Model):
         self.ensure_one()
         if report_name == _PROFORMA_REPORT:
             return "PF" if self.state in ("draft", "sent", "sale") else False
+        provider = self.company_id.l10n_pt_sale_provider_id
+        if provider and provider.quotation_policy == "manual_proforma":
+            # Manual Pro-forma only mode: quotations and sales orders are
+            # internal documents printed from Odoo; only the pro-forma
+            # report carries fiscal meaning.
+            return False
         if report_name == _SALEORDER_REPORT:
             if self.state in ("draft", "sent"):
                 return "OR"
@@ -245,14 +272,13 @@ class SaleOrder(models.Model):
         return not current or document.payload_hash == current
 
     def _l10n_pt_ensure_sale_document_pdf(self, document, provider):
-        """Store the provider PDF on demand; failure keeps the native render."""
+        """Store the provider PDF on demand, tolerating download failures."""
         if document.pdf_attachment_id:
             return
         try:
-            with self.env.cr.savepoint():
-                document.with_env(self.env)._l10n_pt_fetch_sale_pdf(self, provider)
-        except Exception:  # noqa: BLE001 - PDF failure must not undo printing.
-            _logger.info("Could not save the fiscal PDF for sale order %s", self.id)
+            document.with_env(self.env)._l10n_pt_fetch_sale_pdf(self, provider)
+        except L10nPtPdfDownloadError:
+            _logger.info("Could not download the fiscal PDF for sale order %s", self.id)
 
     def _l10n_pt_ensure_report_document(self, report_name):
         """Return the current fiscal document backing this printed report.
@@ -347,7 +373,11 @@ class SaleOrder(models.Model):
         self._l10n_pt_serialize_sale_history_change()
         vals = provider._issue_sale_fiscal_document(self, doc_type)
         vals["payload_hash"] = payload_hash or False
-        fiscal_document = self._l10n_pt_register_sale_document(provider, doc_type, vals)
+        vals = self._prepare_sale_fiscal_doc_values(doc_type, vals)
+        self.env["l10n_pt.fiscal.provider"]._check_issued_document_values(self, vals)
+        fiscal_document = self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+            vals, source=self
+        )
         if fiscal_document in preexisting:
             raise exceptions.UserError(
                 self.env._("The provider returned an already active fiscal document.")
@@ -364,65 +394,22 @@ class SaleOrder(models.Model):
         )
         return fiscal_document
 
-    def _l10n_pt_register_sale_document(self, provider, doc_type, vals):
-        """Register the adapter's response under the order's fiscal identity."""
+    def _prepare_sale_fiscal_doc_values(self, doc_type, vals):
+        """Prepare registry values for the order's issued fiscal document."""
         self.ensure_one()
-        if not vals.get("remote_id") or not str(vals.get("name") or "").strip():
-            raise exceptions.UserError(
-                self.env._(
-                    "The provider did not return a fiscal document ID and number."
-                )
-            )
-        # Strip caller-supplied defaults before privileged registration.
-        # pylint: disable-next=context-overridden
-        documents = self.env["l10n_pt.fiscal.document"].with_context(
-            {
-                key: value
-                for key, value in self.env.context.items()
-                if not key.startswith("default_")
-            }
-        )
-        preview_url = self._l10n_pt_sale_preview_url(vals.get("preview_url"))
-        document = documents._register_document(
-            {
-                **vals,
-                "provider": provider.code,
-                "company_id": self.company_id.id,
-                "doc_type": doc_type,
-                "document_kind": "commercial",
-                "currency_id": self.currency_id.id,
-                "amount_total": self.amount_total,
-                "state": "done",
-                "pdf_attachment_id": False,
-                "preview_url": preview_url,
-            },
-            source=self,
-        )
-        if document.related_ref and document.related_ref != self:
-            raise exceptions.UserError(
-                self.env._(
-                    "The provider returned a fiscal document linked to another record."
-                )
-            )
-        if document.document_kind != "commercial":
-            raise exceptions.UserError(
-                self.env._("The provider returned a non-commercial fiscal document.")
-            )
-        if document.state != "done":
-            raise exceptions.UserError(
-                self.env._(
-                    "The provider returned a fiscal document that was already annulled."
-                )
-            )
-        if not document.related_ref:
-            document.write(
-                {
-                    "related_ref": self,
-                    "preview_url": preview_url,
-                    "pdf_attachment_id": False,
-                }
-            )
-        return document
+        return {
+            **vals,
+            "company_id": vals.get("company_id") or self.company_id.id,
+            "currency_id": vals.get("currency_id") or self.currency_id.id,
+            "doc_type": doc_type,
+            "doc_remote_id": str(vals.get("doc_remote_id") or "").strip(),
+            "document_kind": "commercial",
+            "amount_total": self.amount_total,
+            "state": "done",
+            "pdf_attachment_id": False,
+            "environment": vals.get("environment") or False,
+            "preview_url": self._l10n_pt_sale_preview_url(vals.get("preview_url")),
+        }
 
     @api.model
     def _l10n_pt_sale_preview_url(self, url):
@@ -537,6 +524,19 @@ class SaleOrder(models.Model):
             )
 
     @api.depends(
+        "company_id.l10n_pt_sale_provider_id.quotation_policy",
+        "company_id.account_fiscal_country_id.code",
+    )
+    def _compute_l10n_pt_internal_document(self):
+        for order in self:
+            provider = order.company_id.l10n_pt_sale_provider_id
+            order.l10n_pt_internal_document = bool(
+                provider
+                and provider.quotation_policy == "manual_proforma"
+                and order.company_id.account_fiscal_country_id.code == "PT"
+            )
+
+    @api.depends(
         "l10n_pt_sale_document_ids.state",
         "l10n_pt_sale_document_ids.doc_type",
         "l10n_pt_sale_document_ids.pdf_attachment_id",
@@ -605,7 +605,7 @@ class SaleOrder(models.Model):
         if self._l10n_pt_sale_history(state="done"):
             raise exceptions.UserError(
                 self.env._(
-                    "Annul the active fiscal documents before cancelling this order."
+                    "Cancel the active fiscal documents before cancelling this order."
                 )
             )
 

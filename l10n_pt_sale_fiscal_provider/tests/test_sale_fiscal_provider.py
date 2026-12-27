@@ -22,7 +22,12 @@ class TestSaleFiscalProvider(TransactionCase):
             {"name": "Fiscal Sale Customer", "country_id": portugal.id}
         )
         cls.product = cls.env["product.product"].create(
-            {"name": "Fiscal Service", "type": "service", "list_price": 100}
+            {
+                "name": "Fiscal Service",
+                "type": "service",
+                "list_price": 100,
+                "taxes_id": [Command.set([])],
+            }
         )
         cls.documents = cls.env["l10n_pt.fiscal.document"]
 
@@ -66,17 +71,17 @@ class TestSaleFiscalProvider(TransactionCase):
         document = self._history(order)
         self.assertEqual(order.state, "draft")
         self.assertTrue(order.l10n_pt_primary_current)
-        self.assertEqual(document.related_ref, order)
+        self.assertEqual(document.action_open_related_document()["res_id"], order.id)
         self.assertEqual(document.company_id, order.company_id)
         self.assertEqual(document.provider, self.provider.code)
         self.assertEqual(document.doc_type, "OR")
         self.assertEqual(document.document_kind, "commercial")
         self.assertEqual(document.state, "done")
-        self.assertEqual(document.remote_id, "1")
+        self.assertEqual(document.doc_remote_id, "1")
         self.assertEqual(document.name, "OR TEST/1")
         self.assertEqual(document.date, fields.Date.today())
         self.assertEqual(document.atcud, "TESTATCUD-1")
-        self.assertEqual(document.referencia_externa, f"{order.name}-OR")
+        self.assertEqual(document.external_reference, f"{order.name}-OR")
         self.assertEqual(document.currency_id, order.currency_id)
         self.assertEqual(document.amount_total, order.amount_total)
         self.assertTrue(document.payload_hash)
@@ -117,7 +122,7 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertEqual(len(documents), 3)
         self.assertEqual(documents.mapped("doc_type"), ["OR", "OR", "OR"])
         self.assertEqual(documents.mapped("state"), ["done"] * 3)
-        self.assertEqual(len(set(documents.mapped("remote_id"))), 3)
+        self.assertEqual(len(set(documents.mapped("doc_remote_id"))), 3)
         self.assertNotIn(first, documents - first)
 
     def test_changed_payload_blocks_printing_until_reissued(self):
@@ -241,7 +246,7 @@ class TestSaleFiscalProvider(TransactionCase):
         replacement = history - quotation - proforma
         self.assertEqual(replacement.doc_type, "OR")
         self.assertEqual(replacement.state, "done")
-        self.assertNotEqual(replacement.remote_id, quotation.remote_id)
+        self.assertNotEqual(replacement.doc_remote_id, quotation.doc_remote_id)
 
     def test_sale_cancellation_requires_prior_annulment(self):
         """The salesperson annuls the live OR before using normal Sales cancellation."""
@@ -313,6 +318,23 @@ class TestSaleFiscalProvider(TransactionCase):
         self.void.assert_not_called()
         self.assertEqual(document.state, "done")
 
+    def test_salesperson_can_open_assigned_order_fiscal_history(self):
+        """The salesperson assigned to an order can see its issued documents."""
+        salesperson = new_test_user(
+            self.env,
+            login="assigned_fiscal_salesperson",
+            groups="sales_team.group_sale_salesman",
+            company_id=self.company.id,
+            company_ids=[Command.set(self.company.ids)],
+        )
+        order = self._order()
+        order.action_l10n_pt_issue_document()
+        document = self._history(order)
+        order.user_id = salesperson
+        action = order.with_user(salesperson).action_view_l10n_pt_fiscal_documents()
+        documents = self.documents.with_user(salesperson)
+        self.assertEqual(documents.search(action["domain"]).ids, document.ids)
+
     def test_issuance_posts_a_chatter_note_with_the_pdf(self):
         """Issuing notes the document on the order chatter with the PDF."""
         self.pdf.return_value = b"%PDF-fake-test"
@@ -326,6 +348,70 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertTrue(note)
         self.assertEqual(note.subtype_id, self.env.ref("mail.mt_note"))
         self.assertIn(document.pdf_attachment_id, note.attachment_ids)
+        attachment = document.pdf_attachment_id
+        self.assertEqual(attachment.res_model, "l10n_pt.fiscal.document")
+        self.assertEqual(attachment.res_id, document.id)
+        self.assertEqual(attachment.company_id, document.company_id)
+        self.assertEqual(attachment.type, "binary")
+        self.assertFalse(attachment.public)
+        self.assertFalse(attachment.access_token)
+
+    def test_manual_proforma_quotations_print_as_internal_documents(self):
+        """In Manual Pro-forma only mode, a quotation is not a fiscal
+        document: it prints straight from Odoo without issuing anything,
+        the fiscal issue action has nothing to issue, and the printout
+        title marks it as an internal document."""
+        self.provider.quotation_policy = "manual_proforma"
+        order = self._order()
+        self.assertTrue(order.l10n_pt_internal_document)
+
+        self._print(order)
+        self.issue.assert_not_called()
+        self.assertFalse(self._history(order))
+        with self.assertRaisesRegex(UserError, "No fiscal document type"):
+            order.action_l10n_pt_issue_document()
+
+        pdf_text = self._print_text(order)
+        self.assertIn("INTERNAL DOCUMENT", pdf_text)
+
+        order.action_confirm()
+        self._print(order)
+        self.issue.assert_not_called()
+        self.assertIn("INTERNAL DOCUMENT", self._print_text(order))
+
+    def test_manual_proforma_proforma_still_issues_pf(self):
+        """In Manual Pro-forma only mode the pro-forma keeps being the
+        fiscal document: printing it requires the issued PF, which the
+        pro-forma action provides."""
+        self.provider.quotation_policy = "manual_proforma"
+        order = self._order()
+
+        with self.assertRaisesRegex(UserError, "Issue the pro-forma"):
+            self._print(order, "sale.action_report_pro_forma_invoice")
+
+        order.action_l10n_pt_issue_proforma()
+
+        self.assertEqual(self._history(order).mapped("doc_type"), ["PF"])
+        self._print(order, "sale.action_report_pro_forma_invoice")
+        self.assertEqual(self.issue.call_count, 1)
+
+    def test_invoice_creation_seeds_the_warehouse_loading_address(self):
+        """Invoicing a sale order seeds the invoice's transport loading
+        address with the warehouse shipping the goods, so transport
+        invoices carry the right loading place without manual work."""
+        if "warehouse_id" not in self.env["sale.order"]._fields:
+            self.skipTest("sale_stock not installed: no warehouse chain")
+        warehouse = self.warehouse = self.env["stock.warehouse"].search(
+            [("company_id", "=", self.company.id)], limit=1
+        )
+        warehouse.partner_id.write({"street": "Rua do Armazém, 20"})
+        order = self._order()
+        order.warehouse_id = warehouse
+        order.action_confirm()
+
+        invoice = order._create_invoices()
+
+        self.assertEqual(invoice.l10n_pt_doc_loading_partner_id, warehouse.partner_id)
 
     def _order(self):
         return self.env["sale.order"].create(
@@ -349,6 +435,12 @@ class TestSaleFiscalProvider(TransactionCase):
         """Render the sale report the way the Print menu does."""
         report = self.env.ref(report_xmlid)
         report._render_qweb_pdf(report.report_name, order.ids)
+
+    def _print_text(self, order, report_xmlid="sale.action_report_saleorder"):
+        """The text of the rendered report, as the customer would read it."""
+        report = self.env.ref(report_xmlid)
+        html, _fmt = report._render_qweb_html(report.report_name, order.ids)
+        return html.decode() if isinstance(html, bytes) else html
 
     def _history(self, order):
         action = order.action_view_l10n_pt_fiscal_documents()
@@ -382,10 +474,12 @@ class TestSaleFiscalProvider(TransactionCase):
     def _issued_values(self, order, doc_type):
         number = self.issue.call_count
         return {
-            "remote_id": str(number),
+            "provider": self.provider.code,
+            "provider_account": "-",
+            "doc_remote_id": str(number),
             "name": f"{doc_type} TEST/{number}",
             "date": fields.Date.today(),
             "atcud": f"TESTATCUD-{number}",
             "preview_url": "https://example.invalid/fiscal/test",
-            "referencia_externa": f"{order.name}-{doc_type}",
+            "external_reference": f"{order.name}-{doc_type}",
         }

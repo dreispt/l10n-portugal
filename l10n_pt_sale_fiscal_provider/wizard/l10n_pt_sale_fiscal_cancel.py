@@ -6,7 +6,7 @@ from odoo import exceptions, fields, models
 
 class L10nPtSaleFiscalCancel(models.TransientModel):
     _name = "l10n_pt.sale.fiscal.cancel"
-    _description = "Annul Fiscal Sales Document"
+    _description = "Cancel Fiscal Sales Document"
 
     fiscal_document_id = fields.Many2one(
         "l10n_pt.fiscal.document", required=True, readonly=True
@@ -19,7 +19,7 @@ class L10nPtSaleFiscalCancel(models.TransientModel):
         self.check_access("write")
         reason = (self.reason or "").strip()
         if not reason:
-            raise exceptions.UserError(self.env._("Enter an annulment reason."))
+            raise exceptions.UserError(self.env._("Enter a cancellation reason."))
         document = self.fiscal_document_id
         order = document._l10n_pt_get_writable_sale_order()
         order.lock_for_update()

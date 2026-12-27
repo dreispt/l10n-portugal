@@ -9,13 +9,13 @@
    **Issue Fiscal Document** in the header and confirm; every call consumes
    a new provider
    document number. The **Fiscal Documents** smart button lists issued and
-   annulled documents. Open a row to preview the provider PDF or follow the
+   cancelled documents. Open a row to preview the provider PDF or follow the
    provider link, when available. If the PDF is not ready yet, use
    **Retry Fiscal PDF** on the active document.
-3. To annul an active document, open its row, select **Annul Fiscal Document**,
+3. To cancel an active document, open its row, select **Cancel Fiscal Document**,
    and enter a reason. This uses the provider that issued the document, even
    if the company no longer selects that provider. It does not cancel the
-   order. The reason, user, and time of annulment are shown on that document's
+   order. The reason, user, and time of cancellation are shown on that document's
    row.
 
 4. Sending a pro-forma is a two-step flow when a provider is configured:
@@ -26,5 +26,5 @@
    provider PDF attached, so the fiscal history is visible where the team
    already works.
 
-Annul any active fiscal documents before cancelling an order. Orders with
+Cancel any active fiscal documents before cancelling an order. Orders with
 fiscal history cannot be deleted.

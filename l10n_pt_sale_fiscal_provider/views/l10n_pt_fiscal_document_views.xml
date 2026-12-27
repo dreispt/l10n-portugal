@@ -5,11 +5,11 @@
         <field name="model">l10n_pt.fiscal.document</field>
         <field
             name="inherit_id"
-            ref="l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form"
+            ref="l10n_pt_account_fiscal_provider.l10n_pt_fiscal_document_view_form_provider_cancel"
         />
         <field name="arch" type="xml">
             <xpath
-                expr="//header/button[@name='action_l10n_pt_cancel_document']"
+                expr="//header/button[@name='action_cancel_document']"
                 position="attributes"
             >
                 <attribute
@@ -19,14 +19,14 @@
                 />
             </xpath>
             <xpath
-                expr="//header/button[@name='action_l10n_pt_cancel_document']"
+                expr="//header/button[@name='action_cancel_document']"
                 position="after"
             >
                 <field name="l10n_pt_sale_order_id" invisible="1" />
                 <button
                     name="action_l10n_pt_open_sale_cancel"
                     type="object"
-                    string="Annul Fiscal Document"
+                    string="Cancel Fiscal Document"
                     invisible="state != 'done' or not l10n_pt_sale_order_id"
                     groups="sales_team.group_sale_salesman"
                 />
@@ -38,18 +38,10 @@
                     groups="sales_team.group_sale_salesman"
                 />
             </xpath>
-            <xpath expr="//field[@name='provider']" position="after">
-                <field
-                    name="provider_account"
-                    string="Provider Account"
-                    readonly="1"
-                    invisible="not l10n_pt_sale_order_id"
-                />
-            </xpath>
             <xpath expr="//sheet/group[group/field[@name='provider']]" position="after">
                 <group
                     name="l10n_pt_sale_annulment"
-                    string="Annulment"
+                    string="Cancellation"
                     invisible="not l10n_pt_sale_order_id or not l10n_pt_sale_cancelled_date"
                 >
                     <field name="l10n_pt_sale_cancel_reason" />
