@@ -18,10 +18,12 @@ to the customer and, when emailed, include the credit note PDFs.
 - Creating a final invoice that consumes down payments removes the negative
   down payment deduction lines.
 - Each consumed advance invoice is reversed by one credit note.
-- An existing active unassigned reversal is reused instead of crediting
-  the same advance twice. An active reversal already linked to another
-  final invoice blocks invoicing the sales order again until the old
-  document flow is cancelled.
+- Reuse only an active credit note created by this workflow, and only
+  when it covers the full advance in the same currency. An active
+  unrelated, partial, or ambiguous reversal blocks final invoicing for
+  manual resolution. It is not reattached or silently credited again.
+- An active advance credit note already linked to another final invoice
+  blocks invoicing again until the old document flow is cancelled.
 - The credit note is linked to the final invoice consuming the advance.
 - The standard "Down Payments" section is left untouched, even when the
   removal of the deduction lines leaves it empty. Removing or resequencing

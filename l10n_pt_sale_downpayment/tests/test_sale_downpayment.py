@@ -461,6 +461,18 @@ class TestSaleDownpayment(common.TransactionCase):
             new_credit_note.l10n_pt_advance_payment_invoice_id, new_invoice
         )
 
+    def test_final_invoice_does_not_adopt_manual_refund(self):
+        """A manual refund must be resolved before the advance can be applied."""
+        order, downpayment_invoice = self._create_order_with_downpayment()
+        refund = downpayment_invoice._reverse_moves()
+        with (
+            self.assertRaisesRegex(UserError, "Resolve the existing credit notes"),
+            self.env.cr.savepoint(),
+        ):
+            order._create_invoices(final=True)
+        self.assertFalse(refund.l10n_pt_advance_payment_invoice_id)
+        self.assertEqual(downpayment_invoice.reversal_move_ids, refund)
+
     def test_reinvoicing_reattaches_orphaned_credit_note(self):
         # Regression: deleting the draft final invoice and invoicing again
         # left the credit note orphaned, since Odoo does not regenerate

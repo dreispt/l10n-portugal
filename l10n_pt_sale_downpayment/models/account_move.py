@@ -22,6 +22,7 @@ class AccountMove(models.Model):
         "l10n_pt_advance_payment_invoice_id",
         string="Advance Payment Credit Notes",
     )
+    l10n_pt_is_advance_payment_credit_note = fields.Boolean(readonly=True, copy=False)
 
     # Refusing deletion is the point of this override.
     # pylint: disable=no-raise-unlink
@@ -294,6 +295,24 @@ class AccountMove(models.Model):
                 lambda move: move.state != "cancel"
             )
             if existing:
+                if (
+                    len(existing) != 1
+                    or not (
+                        existing.l10n_pt_is_advance_payment_credit_note
+                        or existing.l10n_pt_advance_payment_invoice_id
+                    )
+                    or existing.currency_id != dp_invoice.currency_id
+                    or dp_invoice.currency_id.compare_amounts(
+                        existing.amount_total, dp_invoice.amount_total
+                    )
+                ):
+                    raise UserError(
+                        self.env._(
+                            "Resolve the existing credit notes for advance invoice "
+                            "%(invoice)s before creating the final invoice.",
+                            invoice=dp_invoice.display_name,
+                        )
+                    )
                 conflicts = existing.filtered(
                     lambda move: (
                         move.l10n_pt_advance_payment_invoice_id
@@ -323,7 +342,10 @@ class AccountMove(models.Model):
                 to_reverse |= dp_invoice
         credit_notes |= to_reverse._reverse_moves(
             [
-                {"ref": self.env._("Reversal of: %s", dp_invoice.name)}
+                {
+                    "ref": self.env._("Reversal of: %s", dp_invoice.name),
+                    "l10n_pt_is_advance_payment_credit_note": True,
+                }
                 for dp_invoice in to_reverse
             ]
         )
