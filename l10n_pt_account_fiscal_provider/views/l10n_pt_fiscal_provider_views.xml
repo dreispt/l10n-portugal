@@ -3,47 +3,39 @@
     <record id="l10n_pt_fiscal_provider_view_form" model="ir.ui.view">
         <field name="name">l10n_pt.fiscal.provider.form</field>
         <field name="model">l10n_pt.fiscal.provider</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form"
+        />
+        <field name="mode">extension</field>
         <field name="arch" type="xml">
-            <form>
-                <sheet>
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name" />
-                        </h1>
-                    </div>
-                    <group name="generation" string="Document Generation">
-                        <field name="invoice_policy" />
-                        <field name="receipt_policy" />
-                    </group>
-                </sheet>
-            </form>
+            <group name="generation" position="inside">
+                <field name="invoice_policy" />
+                <field name="receipt_policy" />
+            </group>
         </field>
     </record>
 
     <record id="l10n_pt_fiscal_provider_view_list" model="ir.ui.view">
         <field name="name">l10n_pt.fiscal.provider.list</field>
         <field name="model">l10n_pt.fiscal.provider</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_fiscal_document.l10n_pt_fiscal_provider_view_list"
+        />
+        <field name="mode">extension</field>
         <field name="arch" type="xml">
-            <list>
-                <field name="name" />
+            <field name="name" position="after">
                 <field name="invoice_policy" />
                 <field name="receipt_policy" />
-            </list>
+            </field>
         </field>
     </record>
 
+    <!-- Preserve the action used by existing bookmarks and addon references. -->
     <record id="l10n_pt_fiscal_provider_action" model="ir.actions.act_window">
         <field name="name">Fiscal Providers</field>
         <field name="res_model">l10n_pt.fiscal.provider</field>
         <field name="view_mode">list,form</field>
     </record>
-
-    <menuitem
-        id="l10n_pt_fiscal_provider_menu"
-        name="Fiscal Providers"
-        parent="account.menu_finance_reports"
-        action="l10n_pt_fiscal_provider_action"
-        groups="base.group_no_one"
-        sequence="91"
-    />
 </odoo>

@@ -57,6 +57,55 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
             self.assertEqual(content, pdf)
         self.assertEqual(stub._get_fiscal_document_pdf.call_count, 1)
 
+    def test_printed_invoice_pdf_is_the_registry_pdf(self):
+        """Printing an issued invoice leaves one certified PDF shared by
+        the invoice print/download path and the fiscal registry audit row."""
+        pdf = self._make_pdf()
+        journal = self.company_data["default_journal_sale"]
+        journal.company_id.account_fiscal_country_id = self.env.ref("base.pt")
+        stub = self._provider_stub(pdf)
+        with self._provider_patch(stub) as record:
+            journal.l10n_pt_doc_provider_id = record
+
+            def _create_fiscal_document(move):
+                move.write(
+                    {
+                        "l10n_pt_doc_id": "remote-ft-registry",
+                        "l10n_pt_doc_number": "FT A/10",
+                    }
+                )
+                self._register_stub_document(
+                    move, record, "FT", "invoice", "remote-ft-registry", "FT A/10"
+                )
+
+            stub._create_fiscal_document.side_effect = _create_fiscal_document
+            invoice = self.init_invoice(
+                "out_invoice", amounts=[1000], post=False, journal=journal
+            )
+            invoice.action_post()
+            document = self.env["l10n_pt.fiscal.document"].search(
+                [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)],
+                limit=1,
+            )
+
+            content, _report_type = (
+                self.env["ir.actions.report"]
+                .with_context(force_report_rendering=True)
+                ._render_qweb_pdf("account.account_invoices", invoice.ids)
+            )
+
+            invoice.invalidate_recordset()
+            document.invalidate_recordset()
+            self.assertEqual(content, pdf)
+            self.assertTrue(invoice.invoice_pdf_report_id)
+            self.assertEqual(document.pdf_attachment_id, invoice.invoice_pdf_report_id)
+            self.assertEqual(document.pdf_attachment_id.res_model, "account.move")
+            self.assertEqual(document.pdf_attachment_id.res_id, invoice.id)
+            self.assertEqual(
+                invoice.message_main_attachment_id, invoice.invoice_pdf_report_id
+            )
+        self.assertEqual(stub._get_fiscal_document_pdf.call_count, 1)
+
     def test_direct_print_credit_note_returns_provider_pdf(self):
         """Print on an issued provider credit note returns the provider PDF."""
         pdf = self._make_pdf()
@@ -154,16 +203,18 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
         """Print renders a marked uncertified copy when the provider
         PDF cannot be retrieved."""
         with self._issued_invoice(pdf=None) as (invoice, _stub):
-            self.env["l10n_pt.fiscal.document"]._register_document(
+            self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
                 {
                     "provider": self.provider_code,
+                    "provider_account": "-",
                     "company_id": invoice.company_id.id,
                     "doc_type": "FT",
                     "document_kind": "invoice",
-                    "remote_id": invoice.l10n_pt_doc_id,
+                    "doc_remote_id": invoice.l10n_pt_doc_id,
                     "preview_url": "https://provider.example/doc/1",
                 },
                 source=invoice,
+                backfill=True,
             )
             action = invoice.action_print_pdf()
             self.assertNotIn("provider.example", str(action))
@@ -197,6 +248,31 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
             # A cancelled move can never be reconfirmed.
             with self.assertRaises(UserError):
                 invoice.button_draft()
+
+    def test_print_ignores_pdf_from_a_backfilled_invoice(self):
+        """An imported historical PDF does not replace the issued invoice."""
+        with self._issued_invoice() as (invoice, stub):
+            historical = self._register_stub_document(
+                invoice,
+                invoice.l10n_pt_doc_provider_id,
+                "FT",
+                "invoice",
+                "historical-invoice",
+                "FT OLD/1",
+            )
+            old_attachment = historical._create_pdf_attachment(
+                "historical.pdf", self._make_pdf(), owner=invoice
+            )
+            stub._get_fiscal_document_pdf.return_value = self._make_pdf()
+
+            action = invoice.action_l10n_pt_print_pdf()
+
+            self.assertTrue(invoice.invoice_pdf_report_id)
+            self.assertNotEqual(invoice.invoice_pdf_report_id, old_attachment)
+            self.assertEqual(
+                action["url"],
+                f"/web/content/{invoice.invoice_pdf_report_id.id}?download=true",
+            )
 
     def test_cancel_blocked_when_provider_refuses(self):
         """A provider that cannot void documents blocks the local cancel."""
@@ -635,6 +711,187 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
             payment.invalidate_recordset()
             self.assertTrue(payment.l10n_pt_doc_id)
 
+    def test_printed_receipt_pdf_is_the_registry_pdf(self):
+        """Printing an issued receipt leaves one certified PDF shared by
+        the payment print path and the fiscal registry audit row."""
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", self.env.company.id)],
+            limit=1,
+        )
+        if not journal:
+            self.skipTest("No bank journal available")
+        pdf = self._make_pdf()
+        stub = self._provider_stub(pdf)
+        stub._get_document_type.return_value = "RG"
+        with self._provider_patch(stub) as record:
+
+            def _create_fiscal_document(payment):
+                payment.write(
+                    {
+                        "l10n_pt_doc_id": "remote-rg-registry",
+                        "l10n_pt_doc_number": "RG A/10",
+                    }
+                )
+                self._register_stub_document(
+                    payment,
+                    record,
+                    "RG",
+                    "receipt",
+                    "remote-rg-registry",
+                    "RG A/10",
+                )
+
+            stub._create_fiscal_document.side_effect = _create_fiscal_document
+            payment = self._receipt_payment(journal, record)
+            document = self.env["l10n_pt.fiscal.document"].search(
+                [
+                    ("source_model", "=", "account.payment"),
+                    ("source_id", "=", payment.id),
+                ],
+                limit=1,
+            )
+
+            action = payment.action_l10n_pt_print_pdf()
+
+            payment.invalidate_recordset()
+            document.invalidate_recordset()
+            self.assertEqual(action["type"], "ir.actions.act_url")
+            self.assertTrue(document.pdf_attachment_id)
+            self.assertEqual(bytes(document.pdf_attachment_id.raw), pdf)
+            self.assertEqual(document.pdf_attachment_id.res_model, "account.payment")
+            self.assertEqual(document.pdf_attachment_id.res_id, payment.id)
+            self.assertEqual(
+                payment.message_main_attachment_id, document.pdf_attachment_id
+            )
+
+    def test_cancel_payment_detaches_merged_receipt_pdf_preview(self):
+        """Regression: cancelling a multi-receipt payment left the merged
+        pre-annulment PDF pinned as the current preview. It remains only
+        as an audit attachment, while the next print rebuilds a separate
+        merged copy."""
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", self.env.company.id)],
+            limit=1,
+        )
+        if not journal:
+            self.skipTest("No bank journal available")
+        stub = self._provider_stub(self._make_pdf())
+
+        def _cancel_fiscal_document(payment):
+            self.env["l10n_pt.fiscal.document"].search(
+                [
+                    ("source_model", "=", "account.payment"),
+                    ("source_id", "=", payment.id),
+                    ("state", "=", "done"),
+                ]
+            )._record_cancellation()
+
+        stub._cancel_fiscal_document.side_effect = _cancel_fiscal_document
+        with self._provider_patch(stub) as record:
+            payment, _rows = self._merged_receipt_payment(journal, record, stub)
+            merged_attachment = payment.message_main_attachment_id
+            merged_name = merged_attachment.name
+
+            payment.action_cancel()
+            payment.invalidate_recordset()
+            merged_attachment.invalidate_recordset()
+            payment.action_l10n_pt_print_pdf()
+            payment.invalidate_recordset()
+            rebuilt_attachment = payment.message_main_attachment_id
+
+        self.assertTrue(merged_attachment.exists())
+        self.assertIn("detached", merged_attachment.name)
+        self.assertEqual(merged_attachment.name.count("(detached by"), 1)
+        self.assertNotEqual(rebuilt_attachment, merged_attachment)
+        self.assertEqual(rebuilt_attachment.name, merged_name)
+
+    def test_annulled_receipt_row_detaches_merged_receipt_pdf_preview(self):
+        """Regression: annulling one receipt row also invalidates the merged
+        pre-annulment PDF, even when another receipt of the payment remains
+        valid."""
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", self.env.company.id)],
+            limit=1,
+        )
+        if not journal:
+            self.skipTest("No bank journal available")
+        stub = self._provider_stub(self._make_pdf())
+
+        def _cancel_fiscal_document_row(document):
+            document._record_cancellation()
+
+        stub._cancel_fiscal_document_row.side_effect = _cancel_fiscal_document_row
+        with self._provider_patch(stub) as record:
+            payment, rows = self._merged_receipt_payment(journal, record, stub)
+            merged_attachment = payment.message_main_attachment_id
+            cancelled_row = rows.sorted("id")[0]
+
+            cancelled_row.action_cancel_document()
+            payment.invalidate_recordset()
+            merged_attachment.invalidate_recordset()
+            rows.invalidate_recordset()
+
+        self.assertEqual(cancelled_row.state, "cancel")
+        self.assertEqual((rows - cancelled_row).state, "done")
+        self.assertTrue(merged_attachment.exists())
+        self.assertIn("detached", merged_attachment.name)
+        self.assertNotEqual(payment.message_main_attachment_id, merged_attachment)
+
+    def test_cancel_payment_detaches_merged_pdf_when_registry_rows_are_lost(self):
+        """Regression: a merged receipt PDF pinned before its registry rows
+        were lost is still detached from the preview when the payment is
+        cancelled."""
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", self.env.company.id)],
+            limit=1,
+        )
+        if not journal:
+            self.skipTest("No bank journal available")
+        stub = self._provider_stub(self._make_pdf())
+        with self._provider_patch(stub) as record:
+            payment, rows = self._merged_receipt_payment(journal, record, stub)
+            merged_attachment = payment.message_main_attachment_id
+            rows.unlink()
+
+            payment.action_cancel()
+            payment.invalidate_recordset()
+            merged_attachment.invalidate_recordset()
+
+        self.assertTrue(merged_attachment.exists())
+        self.assertIn("detached", merged_attachment.name)
+        self.assertNotEqual(payment.message_main_attachment_id, merged_attachment)
+
+    def _merged_receipt_payment(self, journal, record, stub):
+        """Return a payment with two receipt rows and a pinned merged PDF."""
+
+        def _create_fiscal_document(payment):
+            payment.write({"l10n_pt_doc_id": "remote-rg", "l10n_pt_doc_number": "RG 1"})
+
+        stub._create_fiscal_document.side_effect = _create_fiscal_document
+        payment = self._receipt_payment(journal, record)
+        rows = self.env["l10n_pt.fiscal.document"]
+        for index in (1, 2):
+            rows |= self.env["l10n_pt.fiscal.document"].create_fiscal_doc(
+                {
+                    "provider": self.provider_code,
+                    "provider_account": "-",
+                    "company_id": payment.company_id.id,
+                    "doc_type": "RG",
+                    "document_kind": "receipt",
+                    "doc_remote_id": f"rg-{index}",
+                    "name": f"RG {index}",
+                    "currency_id": payment.currency_id.id,
+                },
+                source=payment,
+                backfill=True,
+            )
+        payment.action_l10n_pt_print_pdf()
+        payment.invalidate_recordset()
+        self.assertEqual(
+            payment.message_main_attachment_id.name, f"{payment.name}-receipts.pdf"
+        )
+        return payment, rows
+
     def _make_pdf(self):
         """Return the bytes of a valid one-page blank PDF."""
         buffer = BytesIO()
@@ -642,6 +899,29 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
         writer.add_blank_page(200, 200)
         writer.write(buffer)
         return buffer.getvalue()
+
+    def _register_stub_document(
+        self, source, provider_record, doc_type, document_kind, remote_id, number
+    ):
+        """Register a document the way a real provider adapter would."""
+        return (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .create_fiscal_doc(
+                {
+                    "provider": provider_record.code,
+                    "provider_account": "-",
+                    "company_id": source.company_id.id,
+                    "doc_type": doc_type,
+                    "document_kind": document_kind,
+                    "doc_remote_id": remote_id,
+                    "name": number,
+                    "currency_id": source.company_id.currency_id.id,
+                },
+                source=source,
+                backfill=True,
+            )
+        )
 
     def _provider_stub(self, pdf):
         """Return a stub implementing the provider contract under test."""
@@ -664,6 +944,7 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
             "_get_document_type",
             "_create_fiscal_document",
             "_cancel_fiscal_document",
+            "_cancel_fiscal_document_row",
             "_get_fiscal_document_pdf",
             "_supports_document_series",
             "_sync_document_series",
@@ -708,5 +989,6 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
                 vals["l10n_pt_doc_id"] = doc_id
             invoice.write(vals)
             # Simulate the Confirm-time best-effort PDF fetch.
-            invoice._l10n_pt_sync_document_pdf()
+            if doc_id is not None:
+                invoice._l10n_pt_sync_document_pdf()
             yield invoice, stub

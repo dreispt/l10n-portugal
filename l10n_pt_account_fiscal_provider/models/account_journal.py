@@ -19,6 +19,17 @@ class AccountJournal(models.Model):
         compute="_compute_l10n_pt_doc_enabled",
         help="Set when the selected provider is configured on the company.",
     )
+    l10n_pt_doc_series_family_id = fields.Many2one(
+        "l10n_pt.fiscal.series.family",
+        string="Series Family",
+        ondelete="restrict",
+        check_company=True,
+        domain="[('provider_id', '=', l10n_pt_doc_provider_id), "
+        "('company_id', '=', company_id)]",
+        help="Provider series family this journal's documents number "
+        "on; the configured document type picks the typed series "
+        "inside it.",
+    )
     l10n_pt_doc_series_invoice_id = fields.Many2one(
         "l10n_pt.fiscal.series",
         string="Invoice Series",
@@ -91,6 +102,9 @@ class AccountJournal(models.Model):
 
     @api.constrains(
         "type",
+        "l10n_pt_doc_provider_id",
+        "company_id",
+        "l10n_pt_doc_series_family_id",
         "l10n_pt_doc_series_invoice_id",
         "l10n_pt_doc_series_credit_note_id",
         "l10n_pt_doc_series_debit_note_id",
@@ -108,6 +122,18 @@ class AccountJournal(models.Model):
             "l10n_pt_doc_series_debit_note_id",
         )
         for journal in self:
+            if journal.l10n_pt_doc_series_family_id and (
+                journal.type != "sale"
+                or journal.l10n_pt_doc_series_family_id.provider_id
+                != journal.l10n_pt_doc_provider_id
+                or journal.l10n_pt_doc_series_family_id.company_id != journal.company_id
+            ):
+                raise exceptions.UserError(
+                    self.env._(
+                        "Select a series family from this sales "
+                        "journal's provider and company."
+                    )
+                )
             if journal.type != "sale" and any(journal[field] for field in sale_slots):
                 raise exceptions.UserError(
                     self.env._(

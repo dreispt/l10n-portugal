@@ -42,6 +42,13 @@ and a natural home for the management workflow.
 
 ### Local series model
 
+The fiscal-document addon owns the series and family records, the shared AT
+type/class mapping, and the optional provider and remote series identity.
+Supply both the provider and remote code, or neither. The account provider
+addon adds remote metadata, synchronization, and provider-facing views.
+Installing it does not invalidate local series. Synchronization only manages
+records linked to the provider being synchronized.
+
 - `l10n_pt.fiscal.series` mirrors the series a provider exposes:
   - `provider_id` — the `l10n_pt.fiscal.provider` the series
     belongs to; `provider_code` (stored related) for simple domains.
@@ -60,6 +67,14 @@ and a natural home for the management workflow.
     rather than any single provider's enum. Empty means the series
     serves every type (InvoiceXpress global sequences). `name` is the
     display label supplied by the provider at sync time.
+  - `doc_class` — the AT document class (`classeDoc`), derived and
+    stored from `doc_type` using the series family model's shared
+    mapping of the AT series integration manual sections 1.3.7-1.3.8.
+    Existing mirrors gain the classification on
+    module update. Untyped or unmapped series have no class. The series
+    list and form display the class, and the list supports searching
+    and grouping by class. Issuance still uses the exact document type;
+    the class does not change provider matching, eligibility or numbering.
   - `active` — local enable flag. New mirrors start active and sync
     never rewrites it, so a stored choice is honored across syncs;
     sync only deactivates mirrors missing from a full provider
@@ -80,10 +95,12 @@ and a natural home for the management workflow.
   `l10n_pt.fiscal.series` records for `self.env.company`. Default is
   a no-op — providers without a series API keep their own defaults.
 - Providers return the number of records written (for user feedback).
-- Sync is explicit, never implicit: a "Sync" action on the series list
-  calls it once per provider configured on the current company's
-  journals. Issuance always revalidates against the live API, so a
-  stale mirror fails loudly instead of silently misfiling.
+- Sync is explicit, never implicit. The series list and the button
+  next to the series link in Accounting Settings run the same action
+  once per provider configured for the selected company. The provider
+  form remains available for a single-provider sync. Issuance always
+  revalidates against the live API, so a stale mirror fails loudly
+  instead of silently misfiling.
 
 ### Capability contract
 
@@ -197,6 +214,82 @@ and a natural home for the management workflow.
   reproduce the same precedence) instead of reading
   `l10n_pt_doc_series_id` and `journal_id._l10n_pt_doc_series`
   separately.
+
+### Journal series family (implemented)
+
+This supersedes the separate invoice, credit-note and debit-note slots
+above for sales journals on providers that expose series families.
+It does not change the bank journal's standalone receipt setting.
+
+Implemented scope: `l10n_pt.fiscal.series.family` groups typed series
+mirrors that share one provider collection (`remote_code` = collection
+id, `name` = serie label), unique per provider and company. The sales
+journal's `l10n_pt_doc_series_family_id` stays hidden in the generic
+view until an adapter activates it; InvoiceXpress exposes it on its
+sales journals next to the renamed **Invoice Document Type** selection
+and hides the legacy per-type slots there. The original implementation
+used `_series_for_type` on the family model; the simplification below
+moves that lookup to InvoiceXpress. Issuance never falls back across
+families. Rectificativos keep the
+issued original's recorded family through the series stored at
+issuance; the `20.0.1.3.0` migration mirrors families onto existing
+series and only assigns journal families whose legacy pins unambiguously
+agree, flagging the rest for review.
+
+- The sales journal has two independent selections: **Series Family**
+  (e.g. `OSI-A`) and **Invoice Document Type** (`FT`, `FR`, or `FS`,
+  subject to provider support). The family determines where to number;
+  the type determines which invoice to issue. Changing the type does
+  not select a different family.
+- A family groups provider-owned, typed series for the same company
+  and provider account. It is not an AT document class. InvoiceXpress
+  supplies the collection identity; the family name is its display
+  label. Odoo still resolves the exact typed sequence for each document.
+- An invoice uses the journal family and the configured invoice type.
+  A credit or debit note correcting an issued invoice uses the original
+  invoice's recorded family, even after a journal family change.
+  A standalone correction uses the journal's current family.
+- If a family is known but the required typed sequence is missing,
+  inactive or no longer eligible, block issuance. Do not fall back to
+  a different family or the provider default. Providers that allow
+  provider-default numbering can still use it when no family applies.
+- Migration must preserve issued series and report journals whose old
+  slots point to different families for explicit review. It must not
+  silently choose one on the user's behalf.
+
+### Series selection and resolution (simplification)
+
+This supersedes the framework-owned sequence lookup above, not the
+numbering rules:
+
+- The journal shows **Series** and **Invoice Document Type**. For
+  InvoiceXpress, the selected series is the provider collection.
+  Keep its existing record and relationships so upgrades need no
+  renumbering, data conversion, or duplicate choices in the picker.
+- InvoiceXpress alone translates the collection to the exact typed
+  sequence. The same lookup serves invoices, corrections, and
+  receipts. A known collection without the required active
+  sequence blocks before issuance. Never match by display name.
+- Corrections of issued invoices use the recorded numbering choice,
+  even after journal reconfiguration. With no recorded choice, do
+  not infer the original series from the current journal. Transport
+  and other provider defaults are unchanged.
+- The fiscal registry defines each AT code, label, and class once.
+  Class is derived classification, not a numbering selection.
+
+### Series mirror maintenance
+
+- Adapters supply the complete set of eligible series for one provider
+  account and company. They own remote response parsing, eligibility,
+  collection identity, and provider metadata.
+- The base series model applies that snapshot by remote code. It
+  updates existing rows in place, archives active rows missing from
+  the snapshot, and reactivates returning rows only if sync archived
+  them. A manually archived series stays inactive. Sync never deletes
+  rows or rewrites the series recorded on issued documents.
+- This is a persistence helper, not a new provider hook or sync
+  engine. InvoiceXpress numbering and transport configuration are
+  unchanged.
 
 ### Known limitations
 

@@ -19,35 +19,89 @@
             <xpath expr="//block[@id='peppol']" position="after">
                 <block
                     id="l10n_pt_account_fiscal_provider"
-                    title="Portugal Certified Invoicing"
+                    title="Fiscal Documents in Portugal"
                     invisible="company_country_code != 'PT'"
                 >
                     <setting
                         id="l10n_pt_account_fiscal_provider_info"
-                        string="Legal Document Providers"
-                        help="Issue legally certified documents through a connected invoicing service."
+                        string="Document Numbering"
+                        help="Review and synchronize the numbering series available for fiscal documents."
                     >
-                        <div class="text-muted">
-                            Provider addons add their credentials and options in
-                            this section. Select the provider on each sales
-                            journal:
-                            <button
-                            type="action"
-                            name="%(l10n_pt_account_fiscal_provider.action_account_journals_sale)d"
-                            string="Sales Journals"
-                            class="btn-link"
-                            icon="east"
-                        />
-                            Document series are mirrored from the providers:
-                            <button
-                            type="action"
-                            name="%(l10n_pt_account_fiscal_provider.action_l10n_pt_fiscal_series)d"
-                            string="Portugal Document Series"
-                            class="btn-link"
-                            icon="east"
-                        />
+                        <div class="content-group">
+                            <div>
+                                <button
+                                    type="action"
+                                    name="%(l10n_pt_fiscal_document.action_l10n_pt_fiscal_series)d"
+                                    string="Portugal Document Series"
+                                    class="btn-link"
+                                    icon="east"
+                                />
+                                <button
+                                    type="object"
+                                    name="action_l10n_pt_sync_document_series"
+                                    string="Sync Document Series"
+                                    class="btn-secondary ms-2"
+                                />
+                                <div
+                                    class="text-muted"
+                                >Refresh series from the providers configured for this company.</div>
+                            </div>
                         </div>
                     </setting>
+                    <div class="col-12">
+                        <block
+                            id="l10n_pt_fiscal_invoicing"
+                            title="Certified Invoicing"
+                        >
+                            <setting
+                                id="l10n_pt_fiscal_sales_journals"
+                                string="Sales Journals"
+                            >
+                                <div class="content-group">
+                                    <div>
+                                        <button
+                                            type="action"
+                                            name="%(l10n_pt_account_fiscal_provider.action_account_journals_sale)d"
+                                            string="Sales Journals"
+                                            class="btn-link"
+                                            icon="east"
+                                        />
+                                        <div
+                                            class="text-muted"
+                                        >Choose a fiscal provider on each sales journal used for certified invoicing.</div>
+                                    </div>
+                                </div>
+                            </setting>
+                        </block>
+                        <block
+                            id="l10n_pt_fiscal_transport"
+                            title="Certified Transport Docs"
+                        >
+                            <setting
+                                id="l10n_pt_doc_is_valid_transport_default_setting"
+                                string="Invoices as Transport Documents"
+                                help="New customer invoices double as transport documents by default."
+                            >
+                                <div>
+                                    <field
+                                        name="l10n_pt_doc_is_valid_transport_default"
+                                    />
+                                    <label
+                                        for="l10n_pt_doc_is_valid_transport_default"
+                                        string="Enable the transport document mentions on new invoices"
+                                    />
+                                </div>
+                                <div class="text-muted">
+                                    New customer invoices get the transport mentions
+                                    (loading place, unloading place, transport date and
+                                    time) at the top of their observations, so the
+                                    invoice can legally accompany the goods. The switch
+                                    remains available per invoice on the Portugal
+                                    Fiscal Document page.
+                                </div>
+                            </setting>
+                        </block>
+                    </div>
                 </block>
             </xpath>
         </field>

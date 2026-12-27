@@ -18,6 +18,17 @@ proforma.
 
 ## Spec
 
+### Issued document lookup and PDF ownership
+
+- Invoice Print, Send and report rendering may reuse a registry PDF only
+  for the invoice's issued remote document. Newer historical rows do not
+  replace that document.
+- PDF retrieval and source cancellation prefer the recorded issuer. The
+  configured provider is a fallback only when there is no registry evidence.
+- Registry cancellation invalidates linked and merged receipt PDFs.
+  Payment cancellation handles legacy cached PDFs when there are no receipt
+  rows.
+
 ### Provider-backed documents never get an Odoo PDF
 
 - Applies to posted `out_invoice` and `out_refund` moves that have
@@ -91,6 +102,8 @@ resolves.
   fall back to the latest done registry row's `pdf_attachment_id`. Records
   with no stored PDF fall through to the normal QWeb render marked
   `l10n_pt_pdf_uncertified`.
+- Only Odoo's invoice, payment receipt, and delivery slip reports substitute
+  fiscal PDF streams. Other reports on the same models keep their native rendering.
 
 ### Portuguese invoices without provider render as proforma
 
@@ -222,6 +235,17 @@ resolves.
   Providers that regenerate the annulled PDF asynchronously — the
   immediate fetch can only fail — opt out through the
   `_fetch_pdf_on_cancel` hook and leave retrieval to the Print action.
+- The PDF issued before annulment is an audit artifact only. It is
+  detached and renamed rather than deleted. No current print, download or
+  preview path may present it as the document's current PDF, although it
+  remains manually retrievable from the attachments.
+- A multi-receipt payment's merged `<payment>-receipts.pdf` is a derived
+  print artifact. Annulment of any constituent receipt invalidates it in
+  the same way, both for payment cancellation and per-row annulment. The
+  next print rebuilds a separate merged attachment from fresh copies of
+  the rows selected by the receipt print policy: valid rows, or the
+  annulled rows when the payment is fully voided. The missing-registry
+  fallback applies the same unpinning to cached receipt artifacts.
 
 ### Provider boundary
 
@@ -236,6 +260,10 @@ resolves.
   posted and issued documents always keep the values they were created with.
 - 2026-11-22: Provider identity moves from a transient selection string to durable
   `l10n_pt.fiscal.provider` rows so history survives adapter uninstallation.
+- 2026-12-23: Annulment keeps the pre-annulment PDF only as a detached audit
+  artifact, never as the current print/download/preview copy. A merged
+  multi-receipt printout is a derived artifact invalidated with any
+  constituent receipt.
 
 ## Non-goals
 
@@ -334,6 +362,18 @@ the debug-level provider menu. The adapter owns the surface:
   both the provider fields and the settings related fields use.
 
 ### Per-family applicability
+
+**Fiscal Documents in Portugal** keeps the provider connection and the
+company-wide series link and sync above the document-specific sections.
+Credentials and single-provider sync remain on the provider record.
+
+- **Certified Invoicing**: sales journal configuration, certified
+  invoice PDF retrieval, and receipt issuance.
+- **Certified Transport Docs**: the default for invoices used as
+  transport documents, and guide issuance policy when available.
+- **Certified Sales Docs**: the provider for quotations and pro formas,
+  and its quotation issuance policy when available. This subsection
+  belongs to the sales bridge and does not control invoices.
 
 - **Invoices, credit notes, debit notes** (`invoice_policy`): issuance is
   fixed automatic at posting and blocking — the invoice legally cannot
@@ -493,3 +533,45 @@ The company record only links to the account serving it.
 - [x] Stock auto-configuration trigger on provider writes
 - [x] Migration `20.0.1.2.0` with per-company rows and re-pointing
 - [x] Tests updated; suites green
+
+### AF-TRANSPORT: Invoice as a transport document
+
+**Status:** accepted
+**Date:** 2026-12-23
+
+- [x] `l10n_pt_doc_is_valid_transport` on customer invoices marks the
+  invoice as doubling as a transport document — a provider-agnostic
+  concern, since the legally required mentions ride inside the
+  observations every provider already transmits. The company-level
+  setting *Invoices as Transport Documents* makes it the default for
+  new invoices; the per-invoice switch on the fiscal page decides each
+  case. Non-customer-invoices never carry the switch.
+- [x] `l10n_pt_doc_loading_partner_id` (res.partner) on the invoice is
+  the transport's loading address, editable on the fiscal page; empty
+  means the company address. Invoicing a sale order seeds it with the
+  shipping warehouse's address — the injection lives in
+  `l10n_pt_sale_fiscal_provider`'s `_prepare_invoice` extension, and
+  reads the warehouse opportunistically since the sale_stock glue is
+  optional there.
+- [x] Enabling the switch prepends the transport mentions — Local de
+  Carga, Local de Descarga, Data e Hora de Transporte — to the top of
+  the observations, above any text already written, prefilled with the
+  loading address and the delivery address (falling back to the
+  customer's). The transport date and time defaults to the current
+  time in the user's timezone — review it before posting when the
+  goods leave later. The
+  injection is a one-shot template — it never duplicates, and editing
+  or deleting the mentions is respected.
+- [x] The mention wording is fixed Portuguese: it is document content
+  for the tax authority, not a translated UI term.
+
+### Registry boundary cleanup
+
+- The registry owns the Fiscal Providers action. The account addon extends
+  its views with issuance policies and series synchronization. The old
+  account action remains addressable for existing links, but no menu uses it.
+- The account addon keeps the invoice and payment smart buttons. Standalone
+  registry navigation does not require an accounting source mixin.
+- Remove unused credit/debit-note checks and reason parsing from the shared
+  source mixin. If an adapter needs a shared corrective-document helper,
+  put it on `account.move`, not in the registry or on stock sources.

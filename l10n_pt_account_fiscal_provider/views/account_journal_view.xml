@@ -18,6 +18,13 @@
                             options="{'no_create': True, 'no_open': True}"
                         />
                         <field name="l10n_pt_doc_enabled" invisible="1" />
+                        <!-- Hidden until a provider adapter activates it
+                             for its journals (e.g. InvoiceXpress). -->
+                        <field
+                            name="l10n_pt_doc_series_family_id"
+                            invisible="1"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
                         <field
                             name="l10n_pt_doc_series_invoice_id"
                             invisible="type != 'sale' or not l10n_pt_doc_provider_id"

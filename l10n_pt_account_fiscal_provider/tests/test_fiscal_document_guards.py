@@ -21,10 +21,11 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
     def _vals(self, source, **overrides):
         return {
             "provider": "fake",
+            "provider_account": "-",
             "company_id": source.company_id.id,
             "doc_type": "FT",
             "document_kind": "invoice",
-            "remote_id": f"doc-{source.id}",
+            "doc_remote_id": f"doc-{source.id}",
             "currency_id": source.company_id.currency_id.id,
         } | overrides
 
@@ -62,6 +63,79 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
             }
         )
 
+    def test_transport_document_switch_prepends_the_mentions(self):
+        """A user shipping goods with the invoice enables the transport
+        switch: the observations gain the loading place, unloading
+        place and transport date-time mentions at the top, above any
+        text already written — prefilled with the company address as
+        the loading place and the delivery address as the unloading
+        place."""
+        self.env.company.partner_id.write(
+            {"street": "Rua da Fábrica, 10", "city": "Porto", "zip": "4000-001"}
+        )
+        invoice = self._invoice()
+        invoice.partner_id.street = "Rua do Cliente, 5"
+        self.assertFalse(invoice.l10n_pt_doc_is_valid_transport)
+        invoice.narration = "<p>Customer notes</p>"
+
+        invoice.l10n_pt_doc_is_valid_transport = True
+
+        narration = invoice.narration or ""
+        self.assertIn("Local de Carga", narration)
+        self.assertIn("Local de Descarga", narration)
+        self.assertNotIn("Data e Hora de Transporte: </p>", narration)
+        self.assertLess(
+            narration.index("Local de Carga"), narration.index("Customer notes")
+        )
+        loading_line = narration.split("Local de Descarga")[0]
+        self.assertIn("Rua da Fábrica", loading_line)
+        self.assertIn("Rua do Cliente", narration)
+
+    def test_transport_loading_address_field_overrides_the_company(self):
+        """Goods shipping from a third-party warehouse are not loaded at
+        the company: the user sets the loading address on the invoice
+        and the mentions carry it instead of the company address."""
+        self.env.company.partner_id.write(
+            {"street": "Rua da Fábrica, 10", "city": "Porto", "zip": "4000-001"}
+        )
+        depot = self.env["res.partner"].create(
+            {"name": "Depot", "street": "Rua do Armazém, 20 <Alameda & Cia>"}
+        )
+        invoice = self._invoice()
+        invoice.l10n_pt_doc_loading_partner_id = depot
+
+        invoice.l10n_pt_doc_is_valid_transport = True
+
+        loading_line = (invoice.narration or "").split("Local de Descarga")[0]
+        self.assertIn("Rua do Armazém", loading_line)
+        self.assertNotIn("Rua da Fábrica", loading_line)
+        # Address text is document content, not markup: special
+        # characters reach the observations escaped.
+        self.assertIn("&lt;Alameda &amp; Cia&gt;", loading_line)
+        self.assertNotIn("<Alameda", loading_line)
+
+        # Toggling off and on again does not duplicate the mentions.
+        invoice.l10n_pt_doc_is_valid_transport = False
+        invoice.l10n_pt_doc_is_valid_transport = True
+        self.assertEqual((invoice.narration or "").count("Local de Carga"), 1)
+
+    def test_transport_document_default_applies_to_new_invoices_only(self):
+        """A company always shipping with invoices enables the default
+        in the settings: new customer invoices are born carrying the
+        transport mentions, while vendor bills never get them."""
+        self.env.company.l10n_pt_doc_is_valid_transport_default = True
+
+        invoice = self._invoice()
+        self.assertTrue(invoice.l10n_pt_doc_is_valid_transport)
+        self.assertIn("Local de Carga", invoice.narration or "")
+
+        partner = self.env["res.partner"].create({"name": "Vendor"})
+        bill = self.env["account.move"].create(
+            {"move_type": "in_invoice", "partner_id": partner.id}
+        )
+        self.assertFalse(bill.l10n_pt_doc_is_valid_transport)
+        self.assertNotIn("Local de Carga", bill.narration or "")
+
     def _payment(self):
         journal = self.env["account.journal"].search([("type", "=", "bank")], limit=1)
         if not journal:
@@ -90,7 +164,7 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
         to draft — corrections go through credit notes."""
         move = self._invoice()
         move.action_post()
-        self.registry._register_document(self._vals(move), source=move)
+        self.registry.create_fiscal_doc(self._vals(move), source=move, backfill=True)
         with self.assertRaises(UserError):
             move.button_draft()
 
@@ -100,13 +174,17 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
         document is cancelled."""
         move = self._invoice()
         move.action_post()
-        document = self.registry._register_document(self._vals(move), source=move)
+        document = self.registry.create_fiscal_doc(
+            self._vals(move), source=move, backfill=True
+        )
         self.assertEqual(move.l10n_pt_fiscal_document_count, 1)
-        document.action_cancel()
+        self.assertEqual(move.l10n_pt_fiscal_document_ids, document)
+        document._record_cancellation()
         move.invalidate_recordset()
         self.assertEqual(move.l10n_pt_fiscal_document_count, 1)
+        self.assertEqual(move.l10n_pt_fiscal_document_ids, document)
         action = move.action_view_l10n_pt_fiscal_documents()
-        self.assertIn(("state", "in", ("done", "cancel")), action["domain"])
+        self.assertEqual(self.registry.search(action["domain"]), document)
 
     def test_invoice_button_lists_receipt_documents_of_reconciled_payments(
         self,
@@ -119,24 +197,24 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
         payment = self._payment()
         payment.invoice_ids = invoice
         payment.action_post()
-        self.registry._register_document(
+        receipt = self.registry.create_fiscal_doc(
             self._vals(payment, doc_type="RG", document_kind="receipt"),
             source=payment,
+            backfill=True,
         )
         invoice.invalidate_recordset()
         self.assertEqual(invoice.l10n_pt_fiscal_document_count, 1)
+        self.assertFalse(invoice.l10n_pt_fiscal_document_ids)
+        self.assertEqual(payment.l10n_pt_fiscal_document_ids, receipt)
         action = invoice.action_view_l10n_pt_fiscal_documents()
-        self.assertIn(
-            f"account.payment,{payment.id}",
-            action["domain"][0][2],
-        )
+        self.assertEqual(self.registry.search(action["domain"]), receipt)
 
     def test_cancelled_move_with_fiscal_document_cannot_be_deleted(self):
         """A cancelled move keeps its registry rows linked, so it stays
-        undeletable — the audit trail must keep a valid related_ref."""
+        undeletable — the audit trail must keep a valid source link."""
         move = self._invoice()
         move.action_post()
-        self.registry._register_document(self._vals(move), source=move)
+        self.registry.create_fiscal_doc(self._vals(move), source=move, backfill=True)
         move.button_cancel()
         with self.assertRaises(UserError):
             move.unlink()
@@ -149,9 +227,10 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
         rejected; the payment has to be cancelled explicitly."""
         payment = self._payment()
         payment.action_post()
-        self.registry._register_document(
+        self.registry.create_fiscal_doc(
             self._vals(payment, doc_type="RG", document_kind="receipt"),
             source=payment,
+            backfill=True,
         )
         with self.assertRaises(UserError):
             payment.move_id.button_cancel()
@@ -165,9 +244,10 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
         the issued document first, and reconfirming issues a new one."""
         payment = self._payment()
         payment.action_post()
-        self.registry._register_document(
+        self.registry.create_fiscal_doc(
             self._vals(payment, doc_type="RG", document_kind="receipt"),
             source=payment,
+            backfill=True,
         )
         payment.action_draft()
         self.assertEqual(payment.state, "draft")
@@ -216,7 +296,7 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
                 "raw": pdf,
             }
         )
-        self.registry._register_document(
+        self.registry.create_fiscal_doc(
             self._vals(
                 payment,
                 doc_type="RG",
@@ -224,6 +304,7 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
                 pdf_attachment_id=attachment.id,
             ),
             source=payment,
+            backfill=True,
         )
         content, report_type = (
             self.env["ir.actions.report"]
@@ -238,9 +319,10 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
         stays undeletable for the same audit-trail reason."""
         payment = self._payment()
         payment.action_post()
-        self.registry._register_document(
+        self.registry.create_fiscal_doc(
             self._vals(payment, doc_type="RG", document_kind="receipt"),
             source=payment,
+            backfill=True,
         )
         payment.action_cancel()
         with self.assertRaises(UserError):

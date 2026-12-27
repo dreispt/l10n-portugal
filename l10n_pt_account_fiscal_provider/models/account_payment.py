@@ -10,6 +10,8 @@ from odoo.exceptions import UserError
 from odoo.tools import format_date
 from odoo.tools.pdf import merge_pdf
 
+from ..exceptions import L10nPtPdfDownloadError
+
 _logger = logging.getLogger(__name__)
 
 
@@ -104,6 +106,31 @@ class AccountPayment(models.Model):
             payment._l10n_pt_poll_document_pdf()
         return True
 
+    def _l10n_pt_record_issued_receipt(
+        self,
+        provider,
+        provider_account,
+        doc_type,
+        remote_id,
+        number,
+        *,
+        amount,
+        preview_url=None,
+    ):
+        """Record one issued receipt; the payment may settle several invoices."""
+        vals = self._prepare_fiscal_doc_values(
+            provider,
+            provider_account,
+            doc_type,
+            remote_id,
+            number,
+            document_kind="receipt",
+            preview_url=preview_url,
+        )
+        vals.update(date=self.date, amount_total=amount)
+        self.env["l10n_pt.fiscal.provider"]._check_issued_document_values(self, vals)
+        return self.env["l10n_pt.fiscal.document"].create_fiscal_doc(vals, source=self)
+
     def _l10n_pt_check_printable_receipt(self):
         """Enforce the receipt policy before printing.
 
@@ -128,13 +155,14 @@ class AccountPayment(models.Model):
                 try:
                     with self.env.cr.savepoint():
                         payment.l10n_pt_create_document()
-                        payment._l10n_pt_poll_document_pdf()
                 except Exception as error:  # noqa: BLE001 - best-effort issuance
                     _logger.info(
                         "Print-time receipt issuance failed for %s: %s",
                         payment.display_name,
                         error,
                     )
+                    continue
+                payment._l10n_pt_poll_document_pdf()
 
     def write(self, vals):
         # Leaving the paid lifecycle voids the issued document first:
@@ -160,9 +188,7 @@ class AccountPayment(models.Model):
     def unlink(self):
         # Payments with fiscal documents are part of the audit trail:
         # they cannot be deleted, not even after cancellation.
-        if self.env["l10n_pt.fiscal.document"]._documents_for_refs(
-            [f"{payment._name},{payment.id}" for payment in self]
-        ):
+        if self._l10n_pt_fiscal_documents():
             raise UserError(
                 self.env._("Payments with a fiscal document cannot be deleted.")
             )
@@ -176,7 +202,7 @@ class AccountPayment(models.Model):
         for payment in self.filtered("l10n_pt_doc_id"):
             try:
                 payment._l10n_pt_ensure_document_pdf()
-            except Exception as error:  # noqa: BLE001 - best-effort sync
+            except L10nPtPdfDownloadError as error:
                 _logger.info(
                     "Provider PDF unavailable for %s: %s",
                     payment.display_name,
@@ -224,7 +250,8 @@ class AccountPayment(models.Model):
             .sudo()
             .search(
                 [
-                    ("related_ref", "=", f"{self._name},{self.id}"),
+                    ("source_model", "=", self._name),
+                    ("source_id", "=", self.id),
                     ("document_kind", "=", "receipt"),
                     ("state", "in", ("done", "cancel")),
                 ]
@@ -233,7 +260,7 @@ class AccountPayment(models.Model):
         valid = rows.filtered(lambda doc: doc.state == "done")
         rows = valid or rows
         if not rows:
-            # Registry rows are written best-effort; a payment without
+            # Older payments may lack registry rows; a payment without
             # them falls back to the single document pointer.
             return self._l10n_pt_ensure_document_pdf()
         attachments = [self._l10n_pt_ensure_row_pdf(row) for row in rows]
@@ -261,15 +288,17 @@ class AccountPayment(models.Model):
         self.ensure_one()
         if fiscal_document.pdf_attachment_id:
             return fiscal_document.pdf_attachment_id
-        name = f"{fiscal_document.name or fiscal_document.remote_id}.pdf"
+        name = f"{fiscal_document.name or fiscal_document.doc_remote_id}.pdf"
         attachment = self._l10n_pt_cached_pdf_attachment(name)
-        if not attachment:
-            content = self._l10n_pt_fetch_document_pdf(
-                remote_id=fiscal_document.remote_id
-            )
-            attachment = self._l10n_pt_create_pdf_attachment(name, content)
-        fiscal_document.pdf_attachment_id = attachment
-        return attachment
+        if attachment:
+            fiscal_document.pdf_attachment_id = attachment
+            return attachment
+        content = self._l10n_pt_fetch_document_pdf(
+            remote_id=fiscal_document.doc_remote_id
+        )
+        return fiscal_document.with_env(self.env)._create_pdf_attachment(
+            name, content, owner=self
+        )
 
     def _l10n_pt_cached_pdf_attachment(self, name):
         """A previously stored PDF attachment on this payment, by name."""
@@ -282,6 +311,9 @@ class AccountPayment(models.Model):
             ],
             limit=1,
         )
+
+    def _l10n_pt_fiscal_series_source(self):
+        return self._l10n_pt_fiscal_journal()
 
     def _l10n_pt_fiscal_journal(self):
         """Journal providing the fiscal configuration for this payment.
@@ -379,7 +411,7 @@ class AccountPayment(models.Model):
         fiscal_document = self._l10n_pt_latest_fiscal_document()
         if fiscal_document and fiscal_document.pdf_attachment_id:
             return fiscal_document.pdf_attachment_id
-        # A registry row may be missing (its write is best-effort), so
+        # Older payments may lack a registry row, so
         # also reuse a previously stored attachment instead of stacking
         # a new PDF on every print.
         name = "%s.pdf" % (self.l10n_pt_doc_number or self.l10n_pt_doc_id)
@@ -389,11 +421,14 @@ class AccountPayment(models.Model):
                 fiscal_document.sudo().write({"pdf_attachment_id": attachment.id})
             return attachment
         content = self._l10n_pt_fetch_document_pdf(
-            remote_id=fiscal_document.remote_id if fiscal_document else None
+            remote_id=fiscal_document.doc_remote_id if fiscal_document else None
         )
-        attachment = self._l10n_pt_create_pdf_attachment(name, content)
         if fiscal_document:
-            fiscal_document.sudo().write({"pdf_attachment_id": attachment.id})
+            attachment = fiscal_document.with_env(self.env)._create_pdf_attachment(
+                name, content, owner=self
+            )
+        else:
+            attachment = self._l10n_pt_create_pdf_attachment(name, content)
         return attachment
 
     def _l10n_pt_void_documents(self):
@@ -407,9 +442,7 @@ class AccountPayment(models.Model):
             # cancel unreconciled before this hook ran and may since
             # have moved to another provider; the registry rows record
             # which provider actually issued each receipt.
-            provider = (
-                payment._l10n_pt_registry_provider() or payment._l10n_pt_provider()
-            )
+            provider = payment._l10n_pt_registry_provider(fallback=True)
             if provider is None:
                 # An issued document always had a provider; if it cannot
                 # be resolved now, voiding remotely is impossible — block
@@ -418,7 +451,9 @@ class AccountPayment(models.Model):
                     self.env._(
                         "The legal document provider %(code)s for %(doc)s is "
                         "not installed. Reinstall it to cancel the document.",
-                        code=payment.l10n_pt_doc_provider_id.code or "?",
+                        code=payment._l10n_pt_registry_code()
+                        or payment.l10n_pt_doc_provider_id.code
+                        or "?",
                         doc=payment.display_name,
                     )
                 )
@@ -426,39 +461,23 @@ class AccountPayment(models.Model):
         for payment, provider in providers:
             provider._cancel_fiscal_document(payment)
             payment._l10n_pt_store_cancel_audit()
-            payment._l10n_pt_detach_receipt_pdfs()
+            if not payment._l10n_pt_fiscal_documents().filtered(
+                lambda row: row.document_kind == "receipt"
+            ):
+                payment._l10n_pt_detach_legacy_receipt_pdfs()
             payment._l10n_pt_refresh_fiscal_document_pdf()
 
-    def _l10n_pt_detach_receipt_pdfs(self):
-        """Detach the pre-annulment receipt PDFs cached before voiding.
-
-        Voiding makes the provider regenerate the receipt, so the copy
-        cached by an earlier Print is stale and must never be served
-        again. Mirroring core's invoice detach, the file is kept for
-        the audit trail under a "(detached by ...)" name — the rename
-        also keeps the name-based cache lookup from rediscovering it —
-        and the registry row link is cleared, so the next Print fetches
-        the annulled version.
-        """
+    def _l10n_pt_detach_legacy_receipt_pdfs(self):
+        """Detach cached receipt printouts when there are no registry rows."""
         self.ensure_one()
-        rows = (
-            self.env["l10n_pt.fiscal.document"]
-            .sudo()
-            .search(
-                [
-                    ("related_ref", "=", f"{self._name},{self.id}"),
-                    ("document_kind", "=", "receipt"),
-                    ("pdf_attachment_id", "!=", False),
-                ]
-            )
-        )
-        attachments = rows.mapped("pdf_attachment_id")
-        rows.write({"pdf_attachment_id": False})
-        if not rows:
-            # Registry rows are written best-effort; without them the
-            # cached original is only found by name — detach it too.
-            attachments = self._l10n_pt_cached_pdf_attachment(
+        attachments = self.env["ir.attachment"]
+        if self.l10n_pt_doc_number or self.l10n_pt_doc_id:
+            attachments |= self._l10n_pt_cached_pdf_attachment(
                 f"{self.l10n_pt_doc_number or self.l10n_pt_doc_id}.pdf"
+            )
+        if self.name:
+            attachments |= self._l10n_pt_cached_pdf_attachment(
+                f"{self.name}-receipts.pdf"
             )
         today = format_date(self.env, fields.Date.context_today(self))
         for attachment in attachments:
@@ -471,3 +490,10 @@ class AccountPayment(models.Model):
                 user=self.env.user.name,
                 date=today,
             )
+        if (
+            self.message_main_attachment_id
+            and self.message_main_attachment_id.id in attachments.ids
+        ):
+            # Unpinning the invalidated artifact is lifecycle bookkeeping on
+            # the payment being cancelled; it must not depend on attachment ACLs.
+            self.sudo().message_main_attachment_id = False

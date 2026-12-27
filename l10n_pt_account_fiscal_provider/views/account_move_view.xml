@@ -60,6 +60,17 @@
                                 readonly="1"
                             />
                             <field
+                                name="l10n_pt_doc_is_valid_transport"
+                                invisible="move_type != 'out_invoice'"
+                                readonly="state != 'draft'"
+                            />
+                            <field
+                                name="l10n_pt_doc_loading_partner_id"
+                                invisible="move_type != 'out_invoice' or not l10n_pt_doc_is_valid_transport"
+                                readonly="state != 'draft'"
+                                placeholder="Company address"
+                            />
+                            <field
                                 name="l10n_pt_doc_id"
                                 readonly="1"
                                 invisible="not l10n_pt_doc_id"

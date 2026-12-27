@@ -104,7 +104,7 @@ returning bytes or `None`),
 cancellation (`_cancel_fiscal_document(document)`, which must be idempotent —
 the default refuses so providers that cannot void documents block local
 cancels; `_cancel_fiscal_document_row(fiscal_document)` is the optional
-per-document variant behind the registry's **Cancel Legal Document**
+per-document variant behind the registry's **Cancel Fiscal Document**
 action, for sources that can issue several documents), document series
 (`_supports_document_series(document)` and
 `_sync_document_series()`).
@@ -118,15 +118,8 @@ addons should not create a second document from their own posting hook.
 Adapters are thin shells: they implement the contract hooks with
 provider-API specifics only (endpoints, payload mapping, auth, remote
 error handling). Business rules common to Portuguese providers live in
-this module as mixin helpers the adapter calls:
-
-- `_l10n_pt_doc_series_for(doc_type)`: local series resolution —
-  document pick over journal pin, stale provider picks discarded.
-- `_l10n_pt_credit_reason()`: the credit-note reason carried by `ref`
-  (the reversal wizard embeds it as "Reversal of: <name>, <reason>").
-- `_l10n_pt_check_credit_document()`: structural credit-note rules —
-  posted `out_invoice` original, same provider, same company and
-  customer, original already issued.
+this module. For example, `_l10n_pt_doc_series_for(doc_type)` resolves the
+document pick before the journal pin and discards stale provider picks.
 
 Provider-specific constraints stay in the adapter: whether a reason is
 required, its length limit, supported currencies/document types, and
