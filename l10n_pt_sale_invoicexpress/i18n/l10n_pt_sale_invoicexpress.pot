@@ -15,9 +15,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: l10n_pt_sale_invoicexpress
-#. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "Add a product line before issuing the estimate."
 msgstr ""
@@ -41,21 +39,18 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "Invalid price before VAT on line %(line)s."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "InvoiceXpress accepts only one VAT exemption reason per document."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid ""
 "InvoiceXpress client %(code)s could not be verified against the invoice "
@@ -65,7 +60,6 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid ""
 "InvoiceXpress did not confirm that estimate %(id)s was canceled. Check its "
@@ -74,7 +68,6 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid ""
 "InvoiceXpress draft %(id)s was not finalized because its total could not be "
@@ -85,7 +78,6 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid ""
 "InvoiceXpress issuance could not be confirmed. Reconcile reference "
@@ -95,19 +87,21 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "InvoiceXpress sales documents require EUR."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "InvoiceXpress supports only quotations (OR) and proformas (PF)."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
+#: model:ir.module.module,summary:base.module_l10n_pt_sale_invoicexpress
+msgid "Issue Portuguese fiscal quotations and proformas with InvoiceXpress"
+msgstr ""
+
 #. module: l10n_pt_sale_invoicexpress
 #: model:ir.model,name:l10n_pt_sale_invoicexpress.model_l10n_pt_fiscal_provider
 msgid "Legal Document Provider"
@@ -115,7 +109,6 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid ""
 "Line %(line)s must have a product, a positive quantity, a nonnegative price,"
@@ -126,8 +119,8 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_pt_sale_invoicexpress.res_config_settings_view_form
 msgid ""
 "Manual requires issuing before printing or sending.\n"
-"                    On Print issues best-effort when the quotation is\n"
-"                    printed or sent."
+"                        On Print issues best-effort when the quotation is\n"
+"                        printed or sent."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
@@ -135,7 +128,9 @@ msgstr ""
 msgid ""
 "Manual: printing or sending requires a current explicitly issued document. "
 "On Print: printing or sending issues the document best-effort and fetches "
-"the PDF in the same go."
+"the PDF in the same go. Manual Pro-forma only: quotations and sales orders "
+"are internal documents printed from Odoo; only pro-forma prints issue fiscal"
+" documents."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
@@ -151,42 +146,36 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "Set a name on the invoice address before issuing."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "Set an exemption reason on the zero-rate VAT %(tax)s."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "Set exactly one nonnegative percentage VAT on line %(line)s."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "The InvoiceXpress PDF is still being generated. Try again in a moment."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "The original InvoiceXpress account for this document is unknown."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid ""
 "This document was issued on InvoiceXpress account %(account)s. Configure the"
@@ -195,21 +184,18 @@ msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "This is not an active InvoiceXpress document for this order."
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "missing or invalid"
 msgstr ""
 
 #. module: l10n_pt_sale_invoicexpress
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 #: code:addons/l10n_pt_sale_invoicexpress/models/fiscal_provider.py:0
 msgid "unknown"
 msgstr ""
