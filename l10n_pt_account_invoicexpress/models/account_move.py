@@ -64,6 +64,88 @@ class AccountMove(models.Model):
         "finalized in place at issuance or deleted remotely when the "
         "invoice is cancelled or deleted.",
     )
+    invoicexpress_draft_account = fields.Char(
+        string="InvoiceXpress Draft Account",
+        copy=False,
+        readonly=True,
+    )
+    invoicexpress_draft_doc_type = fields.Char(
+        string="InvoiceXpress Draft Document Type",
+        copy=False,
+        readonly=True,
+    )
+    invoicexpress_issued_account = fields.Char(
+        string="Issuing InvoiceXpress Account",
+        readonly=True,
+        copy=False,
+    )
+    invoicexpress_family_controls_series = fields.Boolean(
+        string="Series Controlled by Family",
+        compute="_compute_invoicexpress_family_controls_series",
+    )
+
+    @api.depends(
+        "l10n_pt_doc_provider_id",
+        "l10n_pt_doc_type",
+        "journal_id.l10n_pt_doc_series_family_id",
+        "reversed_entry_id.l10n_pt_doc_series_id.family_id",
+        "debit_origin_id.l10n_pt_doc_series_id.family_id",
+    )
+    def _compute_invoicexpress_family_controls_series(self):
+        for move in self:
+            move.invoicexpress_family_controls_series = bool(
+                move.l10n_pt_doc_provider_id.code == "invoicexpress"
+                and (
+                    move.journal_id.l10n_pt_doc_series_family_id
+                    or move._l10n_pt_account_series_family(move.l10n_pt_doc_type)
+                )
+            )
+
+    def _l10n_pt_doc_series_for(self, doc_type):
+        self.ensure_one()
+        if self.l10n_pt_doc_provider_id.code == "invoicexpress":
+            if self.journal_id.invoicexpress_series_family_review:
+                raise exceptions.UserError(
+                    self.env._(
+                        "Select a series family on journal %(journal)s "
+                        "before issuing fiscal documents.",
+                        journal=self.journal_id.display_name,
+                    )
+                )
+            family = self._l10n_pt_account_series_family(doc_type)
+            if family:
+                if (
+                    family.provider_id != self.l10n_pt_doc_provider_id
+                    or family.company_id != self.company_id
+                ):
+                    raise exceptions.UserError(
+                        self.env._(
+                            "The series family does not belong to this "
+                            "document's provider and company."
+                        )
+                    )
+                return self.l10n_pt_doc_provider_id._invoicexpress_collection_series(
+                    self.company_id, family.remote_code, family.name, doc_type
+                )
+            if self.journal_id.l10n_pt_doc_series_family_id:
+                # A correction of an issued invoice with no recorded
+                # family must not pick up the new journal family.
+                return (
+                    self.l10n_pt_doc_series_id
+                    if self.l10n_pt_doc_series_id.provider_id
+                    == self.l10n_pt_doc_provider_id
+                    else self.env["l10n_pt.fiscal.series"]
+                )
+        return super()._l10n_pt_doc_series_for(doc_type)
+
+    def _invoicexpress_clear_draft(self):
+        self.write(
+            {
+                "invoicexpress_draft_id": False,
+                "invoicexpress_draft_account": False,
+                "invoicexpress_draft_doc_type": False,
+            }
+        )
 
     def button_cancel(self):
         res = super().button_cancel()
@@ -165,13 +247,13 @@ class AccountMove(models.Model):
         # Hook to customize the "client" values to use
         return self.commercial_partner_id
 
-    def _prepare_invoicexpress_vals(self):
+    def _prepare_invoicexpress_vals(self, *, config=None):
         self.ensure_one()
         self._validate_invoicexpress_nonnegative_lines()
         exempt_code = self._validate_invoicexpress_tax_exemption()
         # invoice_date may be empty on documents posted outside the
         # standard flow; the accounting date is the effective fallback,
-        # matching ``_register_fiscal_document``.
+        # matching ``_l10n_pt_record_issued_invoice``.
         invoice_date = self.invoice_date or self.date or fields.Date.context_today(self)
         invoice_date_due = self.invoice_date_due or invoice_date
         debit_origin = (
@@ -184,6 +266,10 @@ class AccountMove(models.Model):
             if debit_origin or self.l10n_pt_doc_type == "ND"
             else {}
         )
+        sequence_id = None
+        provider = self.l10n_pt_doc_provider_id
+        if provider.code == "invoicexpress":
+            sequence_id = provider._resolve_document_sequence_id(self, config=config)
         customer = self._get_invoicexpress_partner()
         customer_vals = customer.set_invoicexpress_contact(journal=self.journal_id)
         items = self._prepare_invoicexpress_lines()
@@ -197,11 +283,16 @@ class AccountMove(models.Model):
                 "reference": self.ref or "",
                 **debit_reference,
                 "client": customer_vals,
-                "observations": self.narration or "",
+                # The provider's notes field is plain text; narration is
+                # HTML (terms, transport mentions), so convert — tags
+                # must never leak onto the fiscal document.
+                "observations": _html_to_api_text(self.narration),
                 "items": items,
             },
             "proprietary_uid": proprietary_uid,
         }
+        if sequence_id:
+            invoice_data["invoice"]["sequence_id"] = sequence_id
         if exempt_code:
             invoice_data["invoice"]["tax_exemption"] = exempt_code
         if self.company_id.currency_id != self.currency_id:

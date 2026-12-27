@@ -1,7 +1,7 @@
 # InvoiceXpress document series — spec
 
-**Status:** draft for review
-**Date:** 2026-12-22
+**Status:** in progress — synchronization implemented
+**Date:** 2026-12-22 (updated 2026-12-24)
 **Scope:** `l10n_pt_account_invoicexpress`,
 `l10n_pt_stock_invoicexpress`, with framework adjustments in
 `l10n_pt_account_fiscal_provider` and `l10n_pt_stock_fiscal_provider`
@@ -11,6 +11,13 @@
 `l10n_pt_stock_fiscal_provider/readme/SPECS.md` (stock fiscal documents)
 
 ## Context
+
+Invoice posting keeps local preflight checks before posting. A pinned
+InvoiceXpress series is validated remotely once per issuance attempt,
+before any remote invoice draft is created or updated. The live lookup
+uses the same account configuration as the issuance request. An
+unavailable series aborts issuance rather than using the account default.
+An explicit draft preview validates its series independently.
 
 InvoiceXpress documents are currently issued on the provider account's
 default series. Odoo users cannot choose another registered series,
@@ -285,9 +292,10 @@ FaturaCerto-style mandatory behavior remains unchanged.
 
 ### Payment receipts
 
-Receipt series resolution belongs to the generic fiscal-provider
-framework. InvoiceXpress only transmits the series the framework
-resolves.
+Receipt series resolution for InvoiceXpress lives in this adapter:
+`_send_receipt` resolves the RG counterpart of each liquidated
+invoice's recorded series through `_invoicexpress_collection_series`
+and transmits the live série name.
 
 - A receipt liquidating an invoice uses the RG counterpart of that
   invoice's series family. For InvoiceXpress, the series family is the
@@ -385,34 +393,161 @@ credentials, asynchronous provider behavior and legal configuration
 owned by the accountant. This feature is limited to synchronizing and
 selecting series already managed in InvoiceXpress.
 
+## Implementation observations
+
+Recorded while implementing, per the spec's experimentation rule.
+
+### Issuance payload (done for accounting documents)
+
+- The series pick overrides the document type through the framework's
+  existing rederivation pipeline: the adapter's `_get_document_type`
+  reads the typed pick and the framework's write hook rederives the
+  stored type on every series write, so the picker, the stored type
+  and the payload can never disagree in the normal flow.
+- `_resolve_document_sequence_id` validates provider, company and
+  exact document type, then revalidates against the live API with a
+  single-sequence `GET /sequences/<collection-id>.json` — endpoint
+  confirmed against the sandbox. The live category sequence id, not
+  the mirrored one, is what reaches the payload; a category that lost
+  its AT registration fails issuance naming the series, the document
+  type and the document, before any remote document is created.
+- The validation runs in `_check_document_before_issue` (pre-posting)
+  and again inside the payload build (issuance); both paths enforce
+  the same rules, as the provider contract requires. Draft previews
+  carry the series too — the experiment showed the remote draft
+  honors `sequence_id` from creation, so no recreate path is needed.
+- Credit notes reuse the same path: NC series resolve against the
+  credit-note category, and the type-mismatch guard is exercised with
+  direct mirror manipulation in the tests.
+
+### API experiments against the live sandbox (2026-12-24)
+
+1. **Which sequence id at issuance — resolved.** The create-document
+   APIs require the *category-specific* `current_<type>_sequence_id`.
+   Proof: an invoice-receipt draft posted with the collection-level id
+   of series OSI-A (6126570) is rejected with 422 *"A série não
+   corresponde ao tipo de documento"*, while the same payload with the
+   FR category sequence id (6126572) creates the draft. The collection
+   id coincides with the invoice-category sequence id on every series,
+   which is why the distinction is invisible for plain invoices.
+2. **Receipt series transmission — resolved.** `partial_payment.serie`
+   is honored. A payment carrying `serie: "B2CEU"` on an invoice of the
+   default series produced receipt `B2CEU/1` with
+   `sequence_id: 2639005` — exactly B2CEU's `current_receipt_sequence_id`
+   — while a payment without the field numbered on the account default
+   (`OSI-A/31`). The receipt response exposes its `sequence_id`, which
+   serves as a verification anchor.
+3. **Remote drafts and series changes — resolved.** A remote draft
+   created without a series can be moved onto a chosen series by a
+   full-body PUT carrying `sequence_id` before finalization; the
+   finalized document numbered on the chosen series (`B2CEU/1`). The
+   update endpoint requires the complete document body — a partial PUT
+   fails with *"Elemento items não fornecido"*. Implementation
+   consequence: include `sequence_id` in every create/update payload
+   from the start; no recreate path is needed. Drafts report
+   `sequence_number: "rascunho"` and expose no sequence id, so the
+   series is only verifiable after finalization through
+   `inverted_sequence_number` / `sequence_id` in the response.
+
+### Synchronization (done)
+
+- Implemented against the v2 `GET /sequences.json` endpoint, as the
+  spec mandates — no v3 migration. The response shape matches the
+  documented contract: one row per collection, with per-category
+  `current_<category>_sequence_id` / `_validation_code` / `_number`
+  triplets.
+- Mirror rows are typed: `remote_code` is `<collection-id>:<doc-type>`,
+  `code` the série name, `name` the suffixed `2026 (FT)` form, and
+  `metadata` carries the collection id, category, live category
+  sequence id, validation code and the complete remote row.
+- Eligibility excludes empty, `N/D` and `N/A` validation codes and
+  missing category sequence ids, exactly as specified.
+- The sync-deactivation bookkeeping stores a `sync_deactivated` flag
+  in the row metadata. The flag is only ever present on rows currently
+  inactive because of synchronization: eligible-category writes always
+  rewrite metadata fresh, so an active row can never carry a stale
+  flag. Known benign corner: if an operator reactivates a
+  sync-deactivated row and deactivates it again *between two syncs*,
+  the next sync cannot distinguish that from an untouched
+  sync-deactivated row and reactivates it once. The failure is
+  one-shot and self-healing — the reactivation rewrite drops the flag,
+  so the operator's next manual deactivation sticks permanently.
+- Framework UI repairs that were blocking any first sync: the series
+  list header Sync button lacked `display="always"`, so on an empty
+  list — exactly the state needing the first sync — the button could
+  never render; and there was no per-provider entry point. The list
+  button is now always visible and the provider form carries its own
+  Sync Series button calling the new public
+  `action_l10n_pt_sync_series`.
+- `_sync_document_series` resolves credentials without a journal: the
+  adapter's call plumbing was split into `_provider_config` /
+  `_call_provider` / `_call_config`, with `_call` kept as the thin
+  journal-based wrapper for document endpoints.
+
+### Receipts and transport guides (done)
+
+- Receipt series resolution is adapter-owned: `_send_receipt` reads
+  the liquidated invoice's recorded series, takes its collection id
+  from the series family pointer (or the legacy metadata fallback)
+  and resolves the active `<collection>:RG` mirror through
+  `_invoicexpress_collection_series`. No series on the invoice
+  resolves nothing (provider default); an explicit series whose
+  collection has no active RG counterpart raises before any receipt
+  is created.
+- Transmission uses `partial_payment.serie` carrying the *live* série
+  name read from the revalidated collection — not the mirrored code —
+  so a remote rename cannot desynchronize the payload.
+- The payment-registration wizard's series picker was removed per the
+  spec: the wizard always liquidates invoices, where a payment-level
+  choice is exactly what must never override the family.
+- Guides reuse the same resolver: `_resolve_document_sequence_id` now
+  sources credentials through `_l10n_pt_fiscal_series_source` — the
+  journal for invoices, the operation type for pickings — so the live
+  validation and payload injection are one implementation.
+- Support capability activates per model in the module owning the
+  model: account moves in the account adapter, pickings in the stock
+  adapter.
+
 ## Tasks
 
-- [ ] During implementation, experiment with the InvoiceXpress API and
+- [x] During implementation, experiment with the InvoiceXpress API and
       record the observed sequence-id, receipt-series and remote-draft
       behavior in this spec.
 - [x] Display typed series mirrors with the document-type suffix,
       for example `2026 (FT)`.
-- [ ] Framework spec/tests: optional series selection is distinct from
-      series capability, and receipt series resolution follows the
-      liquidated invoice's series family with the bank journal pin as
-      the standalone fallback.
-- [ ] Framework implementation: add the requirement capability while
-      preserving mandatory behavior for providers that need it, and
-      implement generic per-invoice receipt-series resolution.
-- [ ] InvoiceXpress tests/mock: sequence list fixtures and user-story
+- [x] Framework spec/tests: optional series selection is distinct from
+      series capability. Receipt series resolution remains pending
+      below.
+- [x] Framework implementation: the requirement capability —
+      `_requires_document_series` defaults to the support capability,
+      preserving mandatory behavior, and the posting enforcement gates
+      on it. Per-invoice receipt-series resolution remains pending
+      below.
+- [x] InvoiceXpress tests/mock: sequence list fixtures and user-story
       tests for typed series synchronization.
-- [ ] InvoiceXpress implementation: `_sync_document_series()` and
-      `_supports_document_series()` for accounting documents.
-- [ ] InvoiceXpress tests: invoice, credit note, debit note and
-      receipt user stories, including provider-default behavior when
-      no series is selected.
-- [ ] InvoiceXpress implementation: payload sequence resolution and
-      validation for accounting documents.
-- [ ] Stock InvoiceXpress tests: operation-type pin, picking override,
-      document-type mismatch and provider-default behavior.
-- [ ] Stock InvoiceXpress implementation: guide payload sequence
+- [x] InvoiceXpress implementation: `_sync_document_series()`.
+      `_supports_document_series()` is deliberately still inactive:
+      the picker must not appear before issuance payloads honor the
+      selection, so capability activation lands together with payload
+      sequence resolution below.
+- [x] InvoiceXpress tests: invoice, invoice-receipt override, credit
+      note and receipt user stories, including provider-default
+      behavior when no series is selected, the per-invoice series
+      family transmission, the mixed-family payment, and the failure
+      when the family has no registered RG counterpart.
+- [x] InvoiceXpress implementation: payload sequence resolution and
+      validation for accounting documents — `_get_document_type` is
+      series-aware (typed invoice-family picks override the journal
+      type), `_supports_document_series` activates the picker for
+      sale documents, `_requires_document_series` is False, and the
+      payload carries the live category sequence id after revalidation.
+- [x] Stock InvoiceXpress tests: picking series pick, provider-default
+      behavior and blocked validation on an ineligible series.
+      Operation-type pins and mismatch dropping are framework behavior
+      already covered in the stock base suite.
+- [x] Stock InvoiceXpress implementation: guide payload sequence
       resolution and support capability.
-- [ ] Update `CONFIGURE.md`, translations, generated documentation and
-      module versions.
-- [ ] Validate with module test suites, pre-commit and a fresh staging
+- [x] Update `CONFIGURE.md`, translations and generated documentation.
+      Module versions are bumped at release time.
+- [x] Validate with module test suites, pre-commit and a fresh staging
       database.

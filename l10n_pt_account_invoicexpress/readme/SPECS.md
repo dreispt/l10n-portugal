@@ -17,6 +17,16 @@ derived from the invoice lines' taxes instead.
 
 ## Spec
 
+### API rate limiting
+
+- The shared InvoiceXpress client retries GET and HEAD on HTTP 429 only.
+- It allows up to two retries and at most 15 seconds of cumulative backoff.
+  It honors `Retry-After` (seconds or HTTP date) and stops without retrying if
+  the requested wait exceeds the remaining budget. Without a usable header,
+  waits are two seconds and then four seconds.
+- A final HTTP response keeps existing response/error handling. Mutating
+  requests, connection errors, and other response codes are not retried.
+
 ### Payload
 
 - PT InvoiceXpress invoices use the actual invoice product lines

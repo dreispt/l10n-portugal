@@ -12,25 +12,23 @@
         <field name="arch" type="xml">
             <xpath
                 expr="//setting[@id='l10n_pt_account_fiscal_provider_info']"
-                position="after"
+                position="before"
             >
                 <setting
-                    id="l10n_pt_invoicexpress_doc_issuance"
-                    string="Document Issuance"
-                    help="The InvoiceXpress account certifying this company's documents, and how eagerly they and their PDFs are generated."
+                    id="l10n_pt_invoicexpress_connection"
+                    string="InvoiceXpress Connection"
+                    help="Select the InvoiceXpress account for this company. Open the provider record to enter or update its credentials."
                 >
                     <div class="content-group">
                         <div class="row mt16">
-                            <label for="invoicexpress_provider_id" string="Provider" />
+                            <label
+                                for="invoicexpress_provider_id"
+                                string="InvoiceXpress Account"
+                            />
                             <field
                                 name="invoicexpress_provider_id"
                                 context="{'default_code': 'invoicexpress'}"
                             />
-                        </div>
-                        <div class="text-muted mb-2">
-                            The InvoiceXpress account serving this company.
-                            Create one here for a new company, then open it to
-                            enter the account credentials.
                         </div>
                         <div class="row" invisible="not invoicexpress_provider_id">
                             <label
@@ -47,19 +45,28 @@
                                 class="btn-link"
                             />
                         </div>
-                        <div class="row" invisible="not invoicexpress_provider_id">
+                    </div>
+                </setting>
+            </xpath>
+            <xpath expr="//block[@id='l10n_pt_fiscal_invoicing']" position="inside">
+                <setting
+                    id="l10n_pt_invoicexpress_doc_issuance"
+                    string="InvoiceXpress Document Options"
+                    help="Choose when to issue fiscal documents and when to retrieve certified PDFs."
+                    invisible="not invoicexpress_provider_id"
+                >
+                    <div class="content-group">
+                        <div class="row">
                             <label
                                 for="invoicexpress_invoice_policy"
-                                string="Invoices PDF"
+                                string="Certified Invoice PDF"
                             />
                             <field name="invoicexpress_invoice_policy" />
                         </div>
-                        <div class="text-muted mb-2">
-                            Invoices are always issued at posting. Automatic polls
-                            the certified PDF right away; Manual fetches it only
-                            on print demand, keeping posting fast.
-                        </div>
-                        <div class="row" invisible="not invoicexpress_provider_id">
+                        <div
+                            class="text-muted mb-2"
+                        >Invoices are always issued when posted. Automatic retrieves the certified PDF at posting. Manual retrieves it when you print.</div>
+                        <div class="row">
                             <label
                                 for="invoicexpress_receipt_policy"
                                 string="Receipts"

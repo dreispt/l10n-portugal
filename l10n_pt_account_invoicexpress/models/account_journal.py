@@ -9,16 +9,22 @@ class AccountJournal(models.Model):
 
     invoicexpress_doc_type = fields.Selection(
         [
-            ("invoice", "Invoice"),
-            ("invoice_receipt", "Invoices Receipt"),
-            ("simplified_invoice", "Simplified Invoice"),
+            ("invoice", "Invoice (FT)"),
+            ("invoice_receipt", "Invoice-Receipt (FR)"),
+            ("simplified_invoice", "Simplified Invoice (FS)"),
             ("none", "No InvoiceXpress document"),
         ],
+        string="Invoice Document Type",
         help="Select the type of legal invoice document"
         " to be created by InvoiceXpress.",
     )
     invoicexpress_provider_code = fields.Selection(
         related="l10n_pt_doc_provider_id.code"
+    )
+    invoicexpress_series_family_review = fields.Boolean(
+        string="Review Legacy Series",
+        readonly=True,
+        copy=False,
     )
 
     @api.constrains(
@@ -40,8 +46,8 @@ class AccountJournal(models.Model):
             )
             if (
                 journal.invoicexpress_doc_type in (False, "none")
-                or not provider.invoicexpress_account_name
-                or not provider.invoicexpress_api_key
+                or not provider
+                or not provider._has_invoicexpress_account()
             ):
                 raise exceptions.UserError(
                     self.env._(
@@ -52,3 +58,16 @@ class AccountJournal(models.Model):
                         journal=journal.display_name,
                     )
                 )
+
+    def _l10n_pt_doc_series(self, doc_type):
+        self.ensure_one()
+        # Legacy pins are retained for migration review, not used on sales journals.
+        if self.type == "sale" and self.l10n_pt_doc_provider_id.code == "invoicexpress":
+            return self.env["l10n_pt.fiscal.series"]
+        return super()._l10n_pt_doc_series(doc_type)
+
+    def write(self, vals):
+        # Choosing a series family settles the legacy pins review.
+        if vals.get("l10n_pt_doc_series_family_id"):
+            vals = dict(vals, invoicexpress_series_family_review=False)
+        return super().write(vals)

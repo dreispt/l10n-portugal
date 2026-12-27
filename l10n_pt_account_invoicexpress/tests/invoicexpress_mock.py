@@ -1,4 +1,5 @@
 import json
+import re
 from unittest.mock import Mock
 
 
@@ -16,6 +17,7 @@ def mock_response(json, status_code=200):
 # match before the plain "invoices"/"receipts" fragments they contain.
 _DOC_TYPES = [
     ("vat_moss_credit_notes", "vat_moss_credit_note", 87654321, "MYSEQ/456"),
+    ("credit_notes", "credit_note", 87654321, "MYSEQ/456"),
     ("vat_moss_invoices", "vat_moss_invoice", 12345678, "MYSEQ/123"),
     ("invoice_receipts", "invoice_receipt", 12345678, "MYSEQ/123"),
     ("debit_notes", "debit_note", 87654321, "MYSEQ/456"),
@@ -42,6 +44,65 @@ _FINALIZED_DOCS = {}
 # about them: sequence number, total, client and lifecycle status. Detail
 # reads and list searches answer from here.
 _DOCUMENTS = {}
+
+# Sequence collections configured on the service account, as the v2
+# sequences endpoint lists them: each collection carries a per-category
+# triplet of sequence id, validation code and number. Seeded per test by
+# ``reset_sequences`` so tests can mutate (change a validation code,
+# drop a collection) without leaking into other tests.
+_SEQUENCES = []
+
+
+def reset_sequences():
+    _SEQUENCES[:] = [
+        {
+            "id": 146090,
+            "serie": "2026",
+            "default_sequence": 1,
+            "current_invoice_number": 3,
+            "current_invoice_sequence_id": 146090,
+            "current_invoice_validation_code": "FTAB1234",
+            "current_credit_note_number": 0,
+            "current_credit_note_sequence_id": 146095,
+            "current_credit_note_validation_code": "NCAB1234",
+            "current_invoice_receipt_number": 0,
+            "current_invoice_receipt_sequence_id": 146097,
+            "current_invoice_receipt_validation_code": "FRAB1234",
+            "current_receipt_number": 0,
+            "current_receipt_sequence_id": 146098,
+            "current_receipt_validation_code": "RGAB1234",
+            # Transport relevant for ATCUD but not AT-registered: ineligible.
+            "current_transport_number": 0,
+            "current_transport_sequence_id": 146096,
+            "current_transport_validation_code": "N/D",
+        },
+        {
+            "id": 146080,
+            "serie": "2025",
+            "default_sequence": 0,
+            "current_invoice_number": 55,
+            "current_invoice_sequence_id": 146080,
+            "current_invoice_validation_code": "FTXY9876",
+        },
+    ]
+
+
+def _next_document_sequence(key, doc_id, base_seq):
+    """Sequence number for a document of this family.
+
+    The service numbers each issued document sequentially, so a second
+    guide never shares the first one's legal number; a retried creation
+    of the same remote document replays its number. The first document
+    keeps the family's seeded fixture value.
+    """
+    stored = _DOCUMENTS.get((key, doc_id))
+    if stored:
+        return stored["inverted_sequence_number"]
+    issued = sum(1 for doc_key, _remote_id in _DOCUMENTS if doc_key == key)
+    prefix, _, number = base_seq.rpartition("/")
+    if not number.isdigit():
+        return base_seq
+    return f"{prefix}/{int(number) + issued}"
 
 
 def _store_document(key, remote_id, seq, payload, status="draft"):
@@ -72,6 +133,17 @@ def mock_request_side_effect(method, url, **kwargs):
     """
     if "api/pdf/" in url and method == "GET":
         return mock_response({"output": {"pdfUrl": PDF_URL}}, status_code=200)
+    if "sequences.json" in url and method == "GET":
+        return mock_response({"sequences": list(_SEQUENCES)}, status_code=200)
+    seq_match = re.search(r"/sequences/(\d+)\.json", url)
+    if seq_match and method == "GET":
+        sequence = next(
+            (row for row in _SEQUENCES if row["id"] == int(seq_match.group(1))),
+            None,
+        )
+        if sequence is None:
+            return mock_response({"errors": [{"error": "not found"}]}, status_code=404)
+        return mock_response({"sequence": dict(sequence)}, status_code=200)
     if "api/v3/accounts" in url and method == "GET":
         return mock_response(
             {"account": {"id": 89310, "fiscal_id": "516094564", "state": "active"}},
@@ -175,14 +247,20 @@ def _document_response(method, url, kwargs):
             if method == "POST":
                 payload = json.loads(kwargs.get("data") or "{}")
                 uid = payload.get("proprietary_uid", "")
-                if uid.startswith("ODOO-") and uid[5:].isdigit():
-                    doc_id = 10000000 + int(uid[5:])
+                uid_match = re.fullmatch(r"ODOO-(\d+)(?:-(\d+))?", uid)
+                if uid_match:
+                    doc_id = 10000000 + int(uid_match.group(1))
+                    if uid_match.group(2):
+                        doc_id = doc_id * 100 + int(uid_match.group(2))
                 content = (
                     payload.get(key) if isinstance(payload.get(key), dict) else payload
                 )
+                seq = _next_document_sequence(key, doc_id, seq)
                 _store_document(key, doc_id, seq, content)
             elif "change-state.json" in url:
                 doc_id = int(url.split(f"{fragment}/")[1].split("/")[0])
+                stored = _DOCUMENTS.get((key, doc_id)) or {}
+                seq = stored.get("inverted_sequence_number") or seq
                 change = json.loads(kwargs.get("data") or "{}")
                 state = next(iter(change.values()), {}).get("state") if change else None
                 if state == "finalized":

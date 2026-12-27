@@ -11,12 +11,19 @@ from odoo.tests import Form, common
 from odoo.tools import mute_logger
 from odoo.tools.pdf import PdfFileReader, PdfFileWriter
 
+from odoo.addons.l10n_pt_account_fiscal_provider.tests.common import (
+    AccountFiscalWorkflow,
+)
+
 from . import invoicexpress_mock
 from .invoicexpress_mock import mock_request_side_effect, mock_response
 
 
 @common.tagged("-at_install", "post_install")
-class TestInvoiceXpress(common.TransactionCase):
+class TestInvoiceXpress(AccountFiscalWorkflow, common.TransactionCase):
+    def _set_fixture_issuing_account(self, document, external_account):
+        document.provider_account = external_account
+
     def setUp(self):
         super().setUp()
         # The mock emulates a service account: lifecycle state is
@@ -25,6 +32,7 @@ class TestInvoiceXpress(common.TransactionCase):
         invoicexpress_mock._DOCUMENTS.clear()
         invoicexpress_mock._FINALIZED_DOCS.clear()
         invoicexpress_mock._RECEIPT_KEYS.clear()
+        invoicexpress_mock.reset_sequences()
 
         self.company = self.env.company
         pt_country = self.env.ref("base.pt")
@@ -75,6 +83,90 @@ class TestInvoiceXpress(common.TransactionCase):
                 "vat": "PT501442510",
             }
         )
+
+    @patch("requests.request", side_effect=mock_request_side_effect)
+    def test_test_mode_without_credentials_blocks_invoice_issuance(self, mock_request):
+        """Test mode never sends an invoice using production credentials."""
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        self.provider.mode = "test"
+
+        with self.assertRaisesRegex(UserError, "test account name and API key"):
+            invoice.action_post()
+
+        mock_request.assert_not_called()
+
+    @patch("requests.request")
+    def test_first_invoice_records_the_connected_account(self, mock_request):
+        """The invoice keeps the account used for remote issuance."""
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        account_name = self.provider.invoicexpress_account_name.lower()
+        mock_request.side_effect = mock_request_side_effect
+        invoice.action_post()
+        self._get_sent_payload(mock_request, "invoices.json")
+        document = invoice.l10n_pt_fiscal_document_ids
+        self.assertEqual(document.provider, "invoicexpress")
+        self.assertEqual(document.provider_account, account_name)
+        self.assertEqual(document.company_id, invoice.company_id)
+
+    @patch("requests.request", side_effect=mock_request_side_effect)
+    def test_test_mode_uses_only_test_credentials(self, mock_request):
+        """An ordinary database can issue against a sandbox in Test mode."""
+        self.provider.write(
+            {
+                "mode": "test",
+                "invoicexpress_test_account_name": "sandbox",
+                "invoicexpress_test_api_key": "SANDBOX-KEY",
+            }
+        )
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        invoice.action_post()
+        self.assertEqual(
+            invoice.l10n_pt_fiscal_document_ids.provider_account, "sandbox"
+        )
+        self.assertTrue(mock_request.call_args_list)
+        for call in mock_request.call_args_list:
+            self.assertTrue(
+                call.args[1].startswith("https://sandbox.app.invoicexpress.com/")
+            )
+            self.assertEqual(call.kwargs["params"]["api_key"], "SANDBOX-KEY")
+
+    @patch("requests.request")
+    def test_workflow_post_and_cancel_invoice(self, mock_request):
+        """Posting and cancelling an invoice also cancels it on InvoiceXpress."""
+        mock_request.side_effect = mock_request_side_effect
+        invoice = self._make_invoice_with_taxes(self._make_invoice_tax("IVA23", 23))
+        reason = "Emitida por engano"
+        self._check_invoice_workflow(invoice, self.provider, "FR", reason=reason)
+
+        changes = [
+            (index, call)
+            for index, call in enumerate(mock_request.call_args_list)
+            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
+        ]
+        self.assertEqual(len(changes), 2)
+        _, cancel_call = changes[1]
+        self.assertIn(
+            f"/invoice_receipts/{invoice.l10n_pt_doc_id}/", cancel_call.args[1]
+        )
+        self.assertEqual(
+            json.loads(cancel_call.kwargs["data"]),
+            {"invoice": {"state": "canceled", "message": reason}},
+        )
+        # The annulled PDF is fetched on demand, not during cancellation.
+        # The post-finalize window still holds the automatic-policy
+        # issuance poll, so scope the check to after the annulment PUT.
+        self.assertFalse(
+            any(
+                "api/pdf" in call.args[1]
+                for call in mock_request.call_args_list[changes[1][0] + 1 :]
+            )
+        )
+
+    @patch("requests.request")
+    def test_workflow_pay_invoice_and_cancel_receipt(self, mock_request):
+        mock_request.side_effect = mock_request_side_effect
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        self._check_receipt_workflow(invoice, self.provider)
 
     def test_res_partner__prepare_invoicexpress_vals(self):
         partner_PT = self.partnerA.copy({"country_id": self.env.ref("base.pt").id})
@@ -142,6 +234,487 @@ class TestInvoiceXpress(common.TransactionCase):
             self.assertEqual(call.kwargs["params"]["api_key"], "SALES-KEY")
 
     @patch("requests.request")
+    def test_html_narration_reaches_the_provider_as_plain_text(self, mock_request):
+        """The provider's notes field is plain text: an invoice whose
+        observations carry HTML — terms formatting, the transport
+        mentions — sends readable text with line breaks, never tags."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax, tax)
+        invoice.narration = (
+            "<p>Local de Carga: Rua &amp; Filhos</p><p>Segunda linha</p>"
+        )
+
+        invoice.action_post()
+
+        observations = self._get_sent_invoice(mock_request)["observations"]
+        self.assertNotIn("<p>", observations)
+        self.assertIn("Local de Carga: Rua & Filhos", observations)
+        self.assertIn("\n", observations)
+        self.assertIn("Segunda linha", observations)
+
+    @patch("requests.request")
+    def test_series_sync_mirrors_registered_categories_per_document_type(
+        self, mock_request
+    ):
+        """The accountant maintains series in the InvoiceXpress
+        backoffice: the 2026 série is AT-registered for invoices and
+        credit notes but only ATCUD-relevant (N/D) for transport, and
+        the 2025 série is registered for invoices only. Syncing mirrors
+        each registered category as its own typed series row —
+        2026 (FT), 2026 (NC), 2025 (FT) — the unregistered transport
+        category gets no row, and a repeated sync refreshes the same
+        rows instead of duplicating them."""
+        mock_request.side_effect = mock_request_side_effect
+
+        written = self.provider._sync_document_series()
+
+        series = self.env["l10n_pt.fiscal.series"].search(
+            [("provider_id", "=", self.provider.id)]
+        )
+        self.assertEqual(len(series), 5)
+        self.assertEqual(written, 5)
+        by_name = {row.name: row for row in series}
+        self.assertEqual(
+            sorted(by_name),
+            ["2025 (FT)", "2026 (FR)", "2026 (FT)", "2026 (NC)", "2026 (RG)"],
+        )
+        ft2026 = by_name["2026 (FT)"]
+        self.assertEqual(ft2026.doc_type, "FT")
+        self.assertEqual(ft2026.code, "2026")
+        # The mirror key is the stable collection + document type —
+        # the live category sequence id moves when the remote sequence
+        # renews and so cannot be the key.
+        self.assertEqual(ft2026.remote_code, "146090:FT")
+        self.assertEqual(ft2026.company_id, self.company)
+        self.assertEqual(ft2026.metadata["sequence_id"], 146090)
+        self.assertEqual(ft2026.metadata["validation_code"], "FTAB1234")
+        self.assertTrue(ft2026.metadata["default_sequence"])
+        self.assertEqual(by_name["2026 (NC)"].doc_type, "NC")
+        self.assertEqual(by_name["2025 (FT)"].remote_code, "146080:FT")
+
+        # Syncing again refreshes the same five rows — nothing new.
+        self.provider._sync_document_series()
+        self.assertEqual(
+            len(
+                self.env["l10n_pt.fiscal.series"].search(
+                    [("provider_id", "=", self.provider.id)]
+                )
+            ),
+            5,
+        )
+
+    @patch("requests.request")
+    def test_series_sync_deactivates_lost_categories_and_recovers_them(
+        self, mock_request
+    ):
+        """The 2025 série stops being registered for invoices in the
+        backoffice — the next sync deactivates its mirror row rather
+        than deleting it, so documents already linked keep their
+        meaning. When the série is registered again the following sync
+        reactivates the row automatically. But a series the accountant
+        deactivated by hand stays inactive across syncs — the operator's
+        choice is not overridden."""
+        mock_request.side_effect = mock_request_side_effect
+        self.provider._sync_document_series()
+        row_2025 = self.env["l10n_pt.fiscal.series"].search(
+            [("provider_id", "=", self.provider.id), ("remote_code", "=", "146080:FT")]
+        )
+        row_nc = self.env["l10n_pt.fiscal.series"].search(
+            [("provider_id", "=", self.provider.id), ("remote_code", "=", "146090:NC")]
+        )
+        self.assertTrue(row_2025.active)
+
+        # The accountant retires 2026 (NC) by hand — a local choice.
+        row_nc.active = False
+        # The backoffice loses the 2025 invoice registration.
+        for seq in invoicexpress_mock._SEQUENCES:
+            if seq["serie"] == "2025":
+                seq["current_invoice_validation_code"] = "N/D"
+
+        self.provider._sync_document_series()
+
+        rows = (
+            self.env["l10n_pt.fiscal.series"]
+            .with_context(active_test=False)
+            .search([("provider_id", "=", self.provider.id)])
+        )
+        # Deactivated, not deleted: the mirror still knows the série.
+        self.assertEqual(len(rows), 5)
+        self.assertFalse(row_2025.active)
+        self.assertTrue((row_2025.metadata or {}).get("sync_deactivated"))
+        # The hand-deactivated row is untouched by the sweep.
+        self.assertFalse(row_nc.active)
+
+        # The backoffice registers 2025 for invoices again.
+        for seq in invoicexpress_mock._SEQUENCES:
+            if seq["serie"] == "2025":
+                seq["current_invoice_validation_code"] = "FTNE2025"
+
+        self.provider._sync_document_series()
+
+        # The sync-deactivated row recovers automatically...
+        self.assertTrue(row_2025.active)
+        self.assertEqual(row_2025.metadata["validation_code"], "FTNE2025")
+        # ...while the operator's manual choice still stands.
+        self.assertFalse(row_nc.active)
+
+    def _sync_mock_series(self, mock_request):
+        """Mock the API and synchronize the seeded series."""
+        mock_request.side_effect = mock_request_side_effect
+        self.provider._sync_document_series()
+
+    def _get_series(self, remote_code):
+        return self.env["l10n_pt.fiscal.series"].search(
+            [("provider_id", "=", self.provider.id), ("remote_code", "=", remote_code)]
+        )
+
+    @patch("requests.request")
+    def test_journal_family_uses_configured_invoice_type(self, mock_request):
+        """The journal is pinned to the 2026 series family and configured
+        for invoice-receipts: posting issues an FR numbered on that
+        family's FR sequence — the family decides where to number, the
+        configured document type decides which document."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        self._sync_mock_series(mock_request)
+        invoice = self._make_invoice_with_taxes(tax, doc_type="invoice_receipt")
+        invoice.journal_id.l10n_pt_doc_series_family_id = self._get_series(
+            "146090:FT"
+        ).family_id
+
+        invoice.action_post()
+
+        self.assertEqual(invoice.l10n_pt_doc_type, "FR")
+        self.assertEqual(invoice.l10n_pt_doc_series_id, self._get_series("146090:FR"))
+        payload = self._get_sent_payload(mock_request, "invoice_receipts.json")
+        self.assertEqual(payload.get("sequence_id"), 146097)
+
+    @patch("requests.request")
+    def test_credit_note_follows_issued_invoice_family_after_journal_changes(
+        self, mock_request
+    ):
+        """The invoice issued on the 2026 family; the journal family is
+        then switched to 2025. Its credit note still numbers on the
+        original invoice's family — the 2026 NC sequence — never on
+        the journal's new family."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        self._sync_mock_series(mock_request)
+        invoice = self._make_ft_invoice(tax)
+        invoice.journal_id.l10n_pt_doc_series_family_id = self._get_series(
+            "146090:FT"
+        ).family_id
+        invoice.action_post()
+
+        invoice.journal_id.l10n_pt_doc_series_family_id = self._get_series(
+            "146080:FT"
+        ).family_id
+        mock_request.reset_mock()
+
+        credit = invoice._reverse_moves()
+        self.assertEqual(credit.state, "draft")
+        credit.action_post()
+
+        self.assertEqual(credit.l10n_pt_doc_series_id, self._get_series("146090:NC"))
+        payload = self._get_sent_payload(mock_request, "credit_notes.json")
+        self.assertEqual(payload.get("sequence_id"), 146095)
+
+    @patch("requests.request")
+    def test_credit_note_blocks_without_active_original_family_sequence(
+        self, mock_request
+    ):
+        """Same family switch, but the 2026 family's credit-note series
+        was archived locally. The reversal cannot fall back to the
+        journal's new family or the provider default: posting blocks
+        naming the missing series and no remote credit note exists."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        self._sync_mock_series(mock_request)
+        invoice = self._make_ft_invoice(tax)
+        invoice.journal_id.l10n_pt_doc_series_family_id = self._get_series(
+            "146090:FT"
+        ).family_id
+        invoice.action_post()
+
+        invoice.journal_id.l10n_pt_doc_series_family_id = self._get_series(
+            "146080:FT"
+        ).family_id
+        self._get_series("146090:NC").active = False
+        mock_request.reset_mock()
+
+        credit = invoice._reverse_moves()
+        with (
+            self.assertRaisesRegex(UserError, "2026.*NC"),
+            self.env.cr.savepoint(),
+        ):
+            credit.action_post()
+
+        credit.invalidate_recordset()
+        self.assertEqual(credit.state, "draft")
+        posts = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "POST" and "credit_notes.json" in call.args[1]
+        ]
+        self.assertFalse(posts)
+
+    @patch("requests.request")
+    def test_credit_note_refuses_original_on_a_different_account(self, mock_request):
+        """A credit note referencing an InvoiceXpress-issued invoice must
+        post on the account that issued the original: switching the
+        connected account first refuses the posting before any remote
+        request, and restoring the original account lets the same
+        reversal through carrying the owner reference."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+
+        credit = invoice._reverse_moves()
+        self.assertEqual(credit.state, "draft")
+        account_name = self.provider.invoicexpress_account_name
+        self.provider.invoicexpress_account_name = "different"
+        mock_request.reset_mock()
+
+        with (
+            self.assertRaisesRegex(UserError, "Configure the original account"),
+            self.env.cr.savepoint(),
+        ):
+            credit.action_post()
+        mock_request.assert_not_called()
+        credit.invalidate_recordset()
+        self.assertEqual(credit.state, "draft")
+        self.assertFalse(credit.l10n_pt_doc_id)
+
+        self.provider.invoicexpress_account_name = account_name
+        credit.action_post()
+
+        payload = self._get_sent_payload(mock_request, "credit_notes.json")
+        self.assertEqual(payload.get("owner_invoice_id"), invoice.l10n_pt_doc_id)
+
+    @patch("requests.request")
+    def test_fr_series_pick_turns_the_invoice_into_an_invoice_receipt(
+        self, mock_request
+    ):
+        """The sales journal is configured for plain invoices, but the
+        customer pays at issuance: the operator picks the 2026 (FR)
+        series on the draft. The document becomes an invoice-receipt —
+        posting issues it on the invoice-receipts endpoint, numbered
+        on the picked series' FR sequence."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax, doc_type="invoice")
+        self._sync_mock_series(mock_request)
+        fr_series = self._get_series("146090:FR")
+        self.assertTrue(fr_series)
+
+        invoice.l10n_pt_doc_series_id = fr_series
+
+        self.assertEqual(invoice.l10n_pt_doc_type, "FR")
+        invoice.action_post()
+        payload = self._get_sent_payload(mock_request, "invoice_receipts.json")
+        self.assertEqual(payload.get("sequence_id"), 146097)
+
+    @patch("requests.request")
+    def test_invoice_without_series_uses_the_provider_default(self, mock_request):
+        """Series are optional: the operator invoices without picking
+        one and the document issues on the InvoiceXpress account
+        default — the payload carries no series at all."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax, doc_type="invoice")
+        self.assertFalse(invoice.l10n_pt_doc_series_id)
+
+        invoice.action_post()
+
+        self.assertTrue(invoice.l10n_pt_doc_id)
+        payload = self._get_sent_payload(mock_request, "invoices.json")
+        self.assertNotIn("sequence_id", payload)
+
+    @patch("requests.request")
+    def test_series_pick_sends_the_live_category_sequence_id(self, mock_request):
+        """The 2026 série renews remotely — its invoice sequence id
+        changes after the Odoo sync. The operator still picks the
+        mirrored 2026 (FT): issuance revalidates the série live and
+        numbers on the renewed sequence, not the stale mirrored id."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax, doc_type="invoice")
+        self._sync_mock_series(mock_request)
+        invoice.l10n_pt_doc_series_id = self._get_series("146090:FT")
+        # The backoffice renews the sequence: new id, same série.
+        for seq in invoicexpress_mock._SEQUENCES:
+            if seq["id"] == 146090:
+                seq["current_invoice_sequence_id"] = 146199
+
+        mock_request.reset_mock()
+        invoice.action_post()
+
+        payload = self._get_sent_payload(mock_request, "invoices.json")
+        self.assertEqual(payload.get("sequence_id"), 146199)
+        series_lookups = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "GET" and "sequences/146090.json" in call.args[1]
+        ]
+        self.assertEqual(len(series_lookups), 1)
+
+    @patch("requests.request")
+    def test_ineligible_series_blocks_issuance_before_any_remote_document(
+        self, mock_request
+    ):
+        """The backoffice voids the AT registration of the picked
+        series after the operator's pick. Posting must fail naming the
+        series — and no remote document may be created: a silent fall
+        back to the account default would certify the wrong series."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax, doc_type="invoice")
+        self._sync_mock_series(mock_request)
+        invoice.l10n_pt_doc_series_id = self._get_series("146090:FT")
+        for seq in invoicexpress_mock._SEQUENCES:
+            if seq["id"] == 146090:
+                seq["current_invoice_validation_code"] = "N/D"
+
+        with self.assertRaises(UserError):
+            invoice.action_post()
+
+        posts = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "POST" and "invoices.json" in call.args[1]
+        ]
+        self.assertFalse(posts)
+        self.assertFalse(invoice.l10n_pt_doc_id)
+
+    @patch("requests.request")
+    def test_clearing_the_series_pick_falls_back_to_the_journal_type(
+        self, mock_request
+    ):
+        """On a simplified-invoice journal the operator picks the
+        2026 (FT) series for one customer invoice — the document
+        becomes an FT. Changing their mind and clearing the pick
+        returns the draft to the journal's simplified-invoice type."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax, doc_type="simplified_invoice")
+        self._sync_mock_series(mock_request)
+        self.assertEqual(invoice.l10n_pt_doc_type, "FS")
+
+        invoice.l10n_pt_doc_series_id = self._get_series("146090:FT")
+        self.assertEqual(invoice.l10n_pt_doc_type, "FT")
+
+        invoice.l10n_pt_doc_series_id = False
+        self.assertEqual(invoice.l10n_pt_doc_type, "FS")
+
+    @patch("requests.request")
+    def test_series_type_mismatch_blocks_issuance(self, mock_request):
+        """A credit note must never number on an invoice series. Data
+        drift mislabels the mirrored NC row as FT after the pick; at
+        issuance the provider repeats the type check and refuses."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax, doc_type="invoice")
+        self._sync_mock_series(mock_request)
+        invoice.action_post()
+        credit = invoice._reverse_moves()
+        nc_series = self._get_series("146090:NC")
+        credit.l10n_pt_doc_series_id = nc_series
+        # Data drift: the mirror row no longer matches the document.
+        nc_series.doc_type = "FT"
+
+        with self.assertRaises(UserError):
+            credit.action_post()
+
+        posts = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "POST" and "credit_notes.json" in call.args[1]
+        ]
+        self.assertFalse(posts)
+
+    def _get_sent_receipts(self, mock_request):
+        return [
+            json.loads(call.kwargs["data"])["partial_payment"]
+            for call in mock_request.call_args_list
+            if call.args[0] == "POST" and "partial_payments.json" in call.args[1]
+        ]
+
+    @patch("requests.request")
+    def test_receipt_follows_the_liquidated_invoices_series_family(self, mock_request):
+        """The customer invoice was issued on the 2026 (FT) series.
+        Paying it issues the receipt on the same series family — the
+        provider is told to number it on the 2026 série, whose
+        registered RG sequence belongs to that family."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        self._sync_mock_series(mock_request)
+        invoice.l10n_pt_doc_series_id = self._get_series("146090:FT")
+        invoice.action_post()
+
+        self._pay(invoice)
+
+        receipts = self._get_sent_receipts(mock_request)
+        self.assertEqual(len(receipts), 1)
+        self.assertEqual(receipts[0].get("serie"), "2026")
+
+    @patch("requests.request")
+    def test_receipt_for_seriesless_invoice_omits_the_series(self, mock_request):
+        """The invoice was issued on the InvoiceXpress account default
+        — no series pick. Its receipt carries no series either, and
+        the provider applies its normal default behavior."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        mock_request.side_effect = mock_request_side_effect
+        invoice.action_post()
+
+        self._pay(invoice)
+
+        receipts = self._get_sent_receipts(mock_request)
+        self.assertEqual(len(receipts), 1)
+        self.assertNotIn("serie", receipts[0])
+
+    @patch("requests.request")
+    def test_receipt_fails_when_the_series_family_has_no_registered_rg(
+        self, mock_request
+    ):
+        """The invoice was issued on the 2025 (FT) series — a série
+        whose collection is only registered for invoices, never for
+        receipts. Paying it must fail rather than receipt on an
+        unrelated series: the customer document would otherwise
+        misstate the payment's fiscal series."""
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        self._sync_mock_series(mock_request)
+        invoice.l10n_pt_doc_series_id = self._get_series("146080:FT")
+        invoice.action_post()
+
+        with self.assertRaises(UserError):
+            self._pay(invoice)
+
+        self.assertFalse(self._get_sent_receipts(mock_request))
+
+    @patch("requests.request")
+    def test_payment_across_series_families_receipts_each_on_its_own(
+        self, mock_request
+    ):
+        """The backoffice registers the 2025 série for receipts too,
+        and the operator syncs. One payment now settles two invoices
+        issued on different series families — receipts are per-invoice,
+        each numbered on its own invoice's family: the first on 2026,
+        the second on 2025."""
+        for seq in invoicexpress_mock._SEQUENCES:
+            if seq["serie"] == "2025":
+                seq["current_receipt_sequence_id"] = 146088
+                seq["current_receipt_validation_code"] = "RG2025AB"
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice1 = self._make_ft_invoice(tax)
+        invoice2 = self._make_ft_invoice(tax)
+        self._sync_mock_series(mock_request)
+        invoice1.l10n_pt_doc_series_id = self._get_series("146090:FT")
+        invoice2.l10n_pt_doc_series_id = self._get_series("146080:FT")
+        (invoice1 | invoice2).action_post()
+
+        self._pay(invoice1 | invoice2, group=True)
+
+        receipts = self._get_sent_receipts(mock_request)
+        self.assertEqual(len(receipts), 2)
+        self.assertEqual(sorted(r.get("serie") for r in receipts), ["2025", "2026"])
+
+    @patch("requests.request")
     def test_invoice_without_invoice_date_still_issues(self, mock_request):
         """Confirming without an invoice date issues with the effective dates."""
         mock_request.side_effect = mock_request_side_effect
@@ -197,12 +770,36 @@ class TestInvoiceXpress(common.TransactionCase):
             {"name": "Legacy InvoiceXpress", "code": "invoicexpress"}
         )
         invoice.l10n_pt_doc_provider_id = legacy
-        invoice.invoice_pdf_report_id = False
+        invoice.invoice_pdf_report_file = False
 
         with self._download_pdf():
             invoice.action_print_pdf()
 
+        document = self.env["l10n_pt.fiscal.document"].search(
+            [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)],
+            limit=1,
+        )
         self.assertTrue(invoice.invoice_pdf_report_id)
+        self.assertEqual(document.pdf_attachment_id, invoice.invoice_pdf_report_id)
+
+    @patch("requests.request")
+    def test_rate_limited_invoice_creation_is_not_replayed(self, mock_request):
+        """A rate-limited fiscal write is surfaced, not repeated automatically."""
+        attempts = []
+
+        def respond(method, url, **kwargs):
+            if method == "POST" and url.endswith("/invoices.json"):
+                attempts.append(url)
+                return mock_response(
+                    {"errors": [{"error": "Rate Limit Exceeded"}]}, status_code=429
+                )
+            return mock_request_side_effect(method, url, **kwargs)
+
+        mock_request.side_effect = respond
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        with self.assertRaisesRegex(UserError, "Rate Limit Exceeded"):
+            invoice.action_post()
+        self.assertEqual(len(attempts), 1)
 
     @patch("requests.request")
     def test_api_array_error_surfaces_the_provider_message(self, mock_request):
@@ -455,6 +1052,54 @@ class TestInvoiceXpress(common.TransactionCase):
         )
 
     @patch("requests.request")
+    def test_debit_note_requires_verified_original_account(self, mock_request):
+        """A debit note linked to an invoice issued before account
+        tracking is refused until the original's issuing account is
+        verified on its fiscal record; once verified, the debit note
+        posts and still references the same remote original."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        origin = self._make_invoice_with_taxes(tax)
+        origin.action_post()
+        origin_doc_id = origin.l10n_pt_doc_id
+        row = origin.l10n_pt_fiscal_document_ids
+        self._set_fixture_issuing_account(row, "-")
+        origin.invoicexpress_issued_account = False
+
+        wizard = (
+            self.env["account.debit.note"]
+            .with_context(active_model="account.move", active_ids=origin.ids)
+            .create({"copy_lines": True, "reason": "Adjustment"})
+        )
+        action = wizard.create_debit()
+        debit = self.env["account.move"].browse(action["res_id"])
+        mock_request.reset_mock()
+
+        with (
+            self.assertRaisesRegex(
+                UserError, "Verify the issuing InvoiceXpress account"
+            ),
+            self.env.cr.savepoint(),
+        ):
+            debit.action_post()
+        mock_request.assert_not_called()
+        debit.invalidate_recordset()
+        self.assertEqual(debit.state, "draft")
+        self.assertFalse(debit.l10n_pt_doc_id)
+
+        row.action_invoicexpress_verify_issuing_account()
+        mock_request.reset_mock()
+        debit.action_post()
+
+        create_call = next(
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "POST" and call.args[1].endswith("/debit_notes.json")
+        )
+        data = json.loads(create_call.kwargs["data"])
+        self.assertEqual(data["invoice"]["owner_invoice_id"], origin_doc_id)
+
+    @patch("requests.request")
     def test_debit_note_external_original_uses_raw_reference(self, mock_request):
         mock_request.side_effect = mock_request_side_effect
         move_form = Form(self.AccountMove.with_context(default_move_type="out_invoice"))
@@ -541,37 +1186,217 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertTrue(self._receipt_calls(mock_request))
 
     @patch("requests.request")
-    def test_cancel_issued_invoice_voids_remote_document(self, mock_request):
-        """Cancelling an issued invoice sends state=canceled with the reason."""
+    def test_cancel_document_refuses_a_different_invoicexpress_account(
+        self, mock_request
+    ):
+        """A registry row issued under a different InvoiceXpress account
+        refuses to cancel remotely; restoring the issuing account — even
+        with rotated credentials — lets the annulment through."""
         mock_request.side_effect = mock_request_side_effect
-        tax = self._make_invoice_tax("IVA23", 23)
-        invoice = self._make_invoice_with_taxes(tax)
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
         invoice.action_post()
-        self.assertTrue(invoice.l10n_pt_doc_id)
+        document = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search(
+                [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)]
+            )
+        )
+        self.assertEqual(document.provider_account, "account")
+        self.provider.invoicexpress_account_name = "DIFFERENT"
         mock_request.reset_mock()
 
-        invoice.with_context(
-            l10n_pt_doc_cancel_reason="Emitida por engano"
-        ).button_cancel()
+        with self.assertRaisesRegex(UserError, "Configure the original account"):
+            document.action_cancel_document()
+        mock_request.assert_not_called()
+        self.assertEqual(document.state, "done")
 
-        cancel_calls = [
-            call
-            for call in mock_request.call_args_list
-            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
-        ]
-        self.assertEqual(len(cancel_calls), 1)
-        self.assertIn("/invoice_receipts/", cancel_calls[0].args[1])
-        self.assertEqual(
-            json.loads(cancel_calls[0].kwargs["data"]),
-            {"invoice": {"state": "canceled", "message": "Emitida por engano"}},
+        self.provider.write(
+            {
+                "invoicexpress_account_name": "ACCOUNT",
+                "invoicexpress_api_key": "ROTATED",
+            }
         )
-        # The annulled PDF regenerates asynchronously, so cancelling
-        # does not attempt the immediate fetch that would answer 202;
-        # Print retrieves it later on demand.
-        pdf_calls = [
-            call for call in mock_request.call_args_list if "api/pdf" in call.args[1]
-        ]
-        self.assertFalse(pdf_calls)
+        document.action_cancel_document()
+        self.assertEqual(document.state, "cancel")
+
+    @patch("requests.request")
+    def test_legacy_invoice_requires_verification_before_cancelling(self, mock_request):
+        """A document issued before account tracking refuses to cancel
+        until its account is verified: a remote read returning a
+        different legal number cannot vouch for it, while a match
+        stamps the account and lets the annulment through."""
+        mock_request.side_effect = mock_request_side_effect
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        invoice.action_post()
+        document = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search(
+                [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)]
+            )
+        )
+        # A genuinely old issue carries no account evidence anywhere.
+        self._set_fixture_issuing_account(document, "-")
+        invoice.invoicexpress_issued_account = False
+        remote_id = document.doc_remote_id
+        doc_name = document.name
+        mock_request.reset_mock()
+
+        with self.assertRaisesRegex(
+            UserError, "Verify the issuing InvoiceXpress account"
+        ):
+            document.action_cancel_document()
+        mock_request.assert_not_called()
+        self.assertEqual(document.state, "done")
+
+        # A remote document numbered differently cannot vouch for the
+        # issuing account.
+        mock_request.side_effect = None
+        mock_request.return_value = mock_response(
+            {
+                "invoice": {
+                    "id": int(remote_id),
+                    "inverted_sequence_number": "OTHER/1",
+                    "status": "final",
+                }
+            }
+        )
+        with self.assertRaisesRegex(UserError, "does not match"):
+            document.action_invoicexpress_verify_issuing_account()
+        mock_request.assert_called_once()
+        self.assertEqual(mock_request.call_args[0][0], "GET")
+        self.assertEqual(document.provider_account, "-")
+
+        mock_request.reset_mock()
+        mock_request.side_effect = mock_request_side_effect
+        document.action_invoicexpress_verify_issuing_account()
+        document.invalidate_recordset()
+        self.assertEqual(document.provider_account, "account")
+        self.assertEqual(document.action_open_related_document()["res_id"], invoice.id)
+        self.assertEqual(document.doc_remote_id, remote_id)
+        self.assertEqual(document.name, doc_name)
+        self.assertEqual(document.state, "done")
+        self.assertEqual(
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search_count([("doc_remote_id", "=", remote_id)]),
+            1,
+        )
+        mock_request.assert_called_once()
+        self.assertEqual(mock_request.call_args[0][0], "GET")
+
+        document.action_cancel_document()
+        self.assertEqual(document.state, "cancel")
+
+    @patch("requests.request")
+    def test_rowless_legacy_invoice_cannot_cancel_on_unverified_account(
+        self, mock_request
+    ):
+        """A legacy invoice with no registry row and no recorded account
+        cannot cancel its remote document — the rowless path refuses
+        rather than annul on an unverified account."""
+        mock_request.side_effect = mock_request_side_effect
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        invoice.action_post()
+        document = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search(
+                [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)]
+            )
+        )
+        self._set_fixture_issuing_account(document, "-")
+        invoice.invoicexpress_issued_account = False
+        # No registry row and no source snapshot: nothing records which
+        # InvoiceXpress account issued the document.
+        document.unlink()
+        mock_request.reset_mock()
+
+        with self.assertRaisesRegex(
+            UserError, "Verify the issuing InvoiceXpress account"
+        ):
+            invoice.with_context(
+                l10n_pt_doc_cancel_reason="Emitida por engano"
+            ).button_cancel()
+        mock_request.assert_not_called()
+        self.assertEqual(invoice.state, "posted")
+
+    @patch("requests.request")
+    def test_legacy_receipt_verifies_before_cancellation(self, mock_request):
+        """A receipt issued before account tracking refuses to cancel
+        until its account is verified: the remote read must return the
+        receipt's own legal number on the receipts endpoint, and only
+        then does the annulment go through."""
+        mock_request.side_effect = mock_request_side_effect
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        invoice.action_post()
+        payment = self._pay(invoice)
+        document = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search(
+                [
+                    ("source_model", "=", "account.payment"),
+                    ("source_id", "=", payment.id),
+                ]
+            )
+        )
+        self.assertEqual(document.document_kind, "receipt")
+        # A genuinely old issue carries no account evidence anywhere.
+        self._set_fixture_issuing_account(document, "-")
+        payment.invoicexpress_issued_account = False
+        remote_id = document.doc_remote_id
+        doc_name = document.name
+        mock_request.reset_mock()
+
+        with self.assertRaisesRegex(
+            UserError, "Verify the issuing InvoiceXpress account"
+        ):
+            document.action_cancel_document()
+        mock_request.assert_not_called()
+        self.assertEqual(document.state, "done")
+
+        # A remote receipt numbered differently cannot vouch for the
+        # issuing account.
+        mock_request.side_effect = None
+        mock_request.return_value = mock_response(
+            {
+                "receipt": {
+                    "id": int(remote_id),
+                    "inverted_sequence_number": "OTHER/1",
+                    "status": "final",
+                }
+            }
+        )
+        with self.assertRaisesRegex(UserError, "does not match"):
+            document.action_invoicexpress_verify_issuing_account()
+        mock_request.assert_called_once()
+        self.assertEqual(mock_request.call_args[0][0], "GET")
+        self.assertEqual(document.provider_account, "-")
+
+        mock_request.reset_mock()
+        mock_request.side_effect = mock_request_side_effect
+        document.action_invoicexpress_verify_issuing_account()
+        document.invalidate_recordset()
+        self.assertEqual(document.provider_account, "account")
+        self.assertEqual(document.action_open_related_document()["res_id"], payment.id)
+        self.assertEqual(document.doc_remote_id, remote_id)
+        self.assertEqual(document.name, doc_name)
+        self.assertEqual(document.doc_type, "RG")
+        self.assertEqual(document.state, "done")
+        self.assertEqual(
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search_count([("doc_remote_id", "=", remote_id)]),
+            1,
+        )
+        mock_request.assert_called_once()
+        self.assertEqual(mock_request.call_args[0][0], "GET")
+        self.assertIn(f"/receipts/{remote_id}.json", mock_request.call_args[0][1])
+
+        document.action_cancel_document()
+        self.assertEqual(document.state, "cancel")
 
     @patch("requests.request")
     def test_cancel_fiscal_document_row_voids_only_that_document(self, mock_request):
@@ -582,13 +1407,14 @@ class TestInvoiceXpress(common.TransactionCase):
         invoice = self._make_invoice_with_taxes(tax)
         invoice.action_post()
         document = self.env["l10n_pt.fiscal.document"].search(
-            [("related_ref", "=", f"account.move,{invoice.id}")], limit=1
+            [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)],
+            limit=1,
         )
         self.assertEqual(document.state, "done")
         mock_request.reset_mock()
 
         document.cancel_reason = "Emitida por engano"
-        document.action_l10n_pt_cancel_document()
+        document.action_cancel_document()
 
         cancel_calls = [
             call
@@ -597,7 +1423,7 @@ class TestInvoiceXpress(common.TransactionCase):
         ]
         self.assertEqual(len(cancel_calls), 1)
         self.assertIn(
-            f"/{document.remote_id}/change-state.json", cancel_calls[0].args[1]
+            f"/{document.doc_remote_id}/change-state.json", cancel_calls[0].args[1]
         )
         payload = json.loads(cancel_calls[0].kwargs["data"])["invoice"]
         self.assertEqual(payload["state"], "canceled")
@@ -765,6 +1591,77 @@ class TestInvoiceXpress(common.TransactionCase):
         cancelled.invalidate_recordset()
         self.assertFalse(cancelled.invoicexpress_draft_id)
 
+    @patch("requests.request")
+    def test_post_after_account_change_creates_instead_of_updating_remote_draft(
+        self, mock_request
+    ):
+        """A draft previewed on one InvoiceXpress account is not reused
+        after switching accounts: posting creates the document on the
+        connected account instead of updating the foreign draft."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax)
+        with self._download_pdf():
+            invoice.action_print_pdf()
+        invoice.invalidate_recordset()
+        draft_id = invoice.invoicexpress_draft_id
+        self.assertTrue(draft_id)
+
+        self.provider.invoicexpress_account_name = "DIFFERENT"
+        mock_request.reset_mock()
+
+        invoice.action_post()
+
+        invoice.invalidate_recordset()
+        self.assertEqual(invoice.state, "posted")
+        writes = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] in ("POST", "PUT") and "/invoice_receipts" in call.args[1]
+        ]
+        self.assertTrue(writes)
+        self.assertEqual(writes[0].args[0], "POST")
+        self.assertEqual(
+            writes[0].args[1],
+            "https://DIFFERENT.app.invoicexpress.com/invoice_receipts.json",
+        )
+        self.assertFalse(
+            [
+                call
+                for call in mock_request.call_args_list
+                if call.args[0] == "PUT"
+                and f"/invoice_receipts/{draft_id}.json" in call.args[1]
+            ]
+        )
+        row = invoice.l10n_pt_fiscal_document_ids
+        self.assertEqual(row.provider_account, "different")
+
+    @patch("requests.request")
+    def test_cancel_after_account_change_does_not_delete_remote_draft(
+        self, mock_request
+    ):
+        """Cancelling a draft previewed on another InvoiceXpress
+        account leaves the remote draft untouched — the switch means
+        the draft is not ours to delete — and only clears the local
+        pointer."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax)
+        with self._download_pdf():
+            invoice.action_print_pdf()
+        invoice.invalidate_recordset()
+        self.assertTrue(invoice.invoicexpress_draft_id)
+
+        self.provider.invoicexpress_account_name = "DIFFERENT"
+        mock_request.reset_mock()
+
+        invoice.button_cancel()
+
+        invoice.invalidate_recordset()
+        self.assertEqual(invoice.state, "cancel")
+        self.assertFalse(invoice.invoicexpress_draft_id)
+        mock_request.assert_not_called()
+
     def _make_ft_invoice(self, *taxes):
         """An FT invoice: plain invoices are the ones receipts liquidate."""
         return self._make_invoice_with_taxes(*taxes, doc_type="invoice")
@@ -850,7 +1747,9 @@ class TestInvoiceXpress(common.TransactionCase):
         fiscal_document = (
             self.env["l10n_pt.fiscal.document"]
             .sudo()
-            .search([("related_ref", "=", f"{payment._name},{payment.id}")])
+            .search(
+                [("source_model", "=", payment._name), ("source_id", "=", payment.id)]
+            )
         )
         self.assertEqual(fiscal_document.document_kind, "receipt")
         self.assertEqual(fiscal_document.doc_type, "RG")
@@ -910,6 +1809,117 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertLess(payload["amount"], invoice.amount_total)
 
     @patch("requests.request")
+    def test_credit_note_without_known_issuer_keeps_local_reconciliation(
+        self, mock_request
+    ):
+        """A credit note whose issuing account was never recorded still
+        settles its books locally: fully offsetting it against the
+        original invoice reconciles both to zero residual without any
+        remote write — the unknown issuer must not trigger the
+        post-commit settlement call, and the original invoice keeps its
+        own receipt-based settlement path."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        # A standalone credit note — created as one so it carries the NC
+        # document type — fully offsetting the invoice. Posting does not
+        # auto-reconcile it with the original; the offset only happens
+        # through the explicit reconciliation below, after the credit
+        # note already carries its remote document.
+        credit = self._make_invoice_with_taxes(
+            tax, doc_type="invoice", move_type="out_refund"
+        )
+        credit.action_post()
+        self.assertEqual(credit.l10n_pt_doc_type, "NC")
+
+        row = credit.l10n_pt_fiscal_document_ids
+        self._set_fixture_issuing_account(row, "-")
+        credit.invoicexpress_issued_account = False
+        mock_request.reset_mock()
+
+        receivable = lambda move: move.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+        (receivable(invoice) + receivable(credit)).reconcile()
+
+        invoice.invalidate_recordset()
+        credit.invalidate_recordset()
+        self.assertEqual(invoice.amount_residual, 0)
+        self.assertEqual(credit.amount_residual, 0)
+        self.assertEqual(invoice.payment_state, "reversed")
+        self.assertEqual(credit.payment_state, "paid")
+        mock_request.assert_not_called()
+
+    @patch("requests.request")
+    def test_payment_requires_verified_issuer_before_receipting_legacy_invoice(
+        self, mock_request
+    ):
+        """Paying an invoice issued before account tracking is refused
+        until its account is verified: no payment is registered and no
+        remote receipt is requested on an unverified account."""
+        mock_request.side_effect = mock_request_side_effect
+        invoice = self._make_ft_invoice(self._make_invoice_tax("IVA23", 23))
+        invoice.action_post()
+        row = invoice.l10n_pt_fiscal_document_ids
+        self._set_fixture_issuing_account(row, "-")
+        invoice.invoicexpress_issued_account = False
+        payments = self.env["account.payment"]
+        domain = [("partner_id", "=", invoice.partner_id.id)]
+        original_payments = payments.search(domain)
+        residual = invoice.amount_residual
+        mock_request.reset_mock()
+
+        with (
+            self.assertRaisesRegex(
+                UserError, "Verify the issuing InvoiceXpress account"
+            ),
+            self.env.cr.savepoint(),
+        ):
+            self._pay(invoice)
+        mock_request.assert_not_called()
+        self.assertEqual(payments.search(domain), original_payments)
+        self.assertEqual(invoice.amount_residual, residual)
+
+        row.action_invoicexpress_verify_issuing_account()
+        mock_request.reset_mock()
+        payment = self._pay(invoice)
+        self.assertTrue(payment.l10n_pt_doc_id)
+        self.assertEqual(len(self._receipt_calls(mock_request)), 1)
+
+    @patch("requests.request")
+    def test_grouped_payment_checks_all_invoice_accounts_before_any_receipt(
+        self, mock_request
+    ):
+        """A grouped payment settling two invoices checks every
+        invoice's issuing account before receipting any of them: one
+        invoice issued on a different account stops the whole batch
+        before the first remote call."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice1 = self._make_ft_invoice(tax)
+        invoice2 = self._make_ft_invoice(tax)
+        (invoice1 | invoice2).action_post()
+        row = invoice2.l10n_pt_fiscal_document_ids
+        self._set_fixture_issuing_account(row, "other-account")
+        payments = self.env["account.payment"]
+        domain = [("partner_id", "=", invoice1.partner_id.id)]
+        original_payments = payments.search(domain)
+        residual1 = invoice1.amount_residual
+        residual2 = invoice2.amount_residual
+        mock_request.reset_mock()
+
+        with (
+            self.assertRaisesRegex(UserError, "Configure the original account"),
+            self.env.cr.savepoint(),
+        ):
+            self._pay(invoice1 | invoice2, group=True)
+        mock_request.assert_not_called()
+        self.assertEqual(payments.search(domain), original_payments)
+        self.assertEqual(invoice1.amount_residual, residual1)
+        self.assertEqual(invoice2.amount_residual, residual2)
+
+    @patch("requests.request")
     def test_payment_settling_several_invoices_receipts_each(self, mock_request):
         """One payment covering two invoices issues one receipt per
         invoice, each for the amount applied to its invoice."""
@@ -937,7 +1947,8 @@ class TestInvoiceXpress(common.TransactionCase):
             .sudo()
             .search(
                 [
-                    ("related_ref", "=", f"{payment._name},{payment.id}"),
+                    ("source_model", "=", payment._name),
+                    ("source_id", "=", payment.id),
                     ("document_kind", "=", "receipt"),
                 ]
             )
@@ -1004,7 +2015,7 @@ class TestInvoiceXpress(common.TransactionCase):
         # local trace of the registration is gone.
         payment.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
         self.env["l10n_pt.fiscal.document"].sudo().search(
-            [("related_ref", "=", f"account.payment,{payment.id}")]
+            [("source_model", "=", "account.payment"), ("source_id", "=", payment.id)]
         ).unlink()
         mock_request.reset_mock()
 
@@ -1034,7 +2045,7 @@ class TestInvoiceXpress(common.TransactionCase):
         # but every local trace of the issuance is gone.
         invoice.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
         self.env["l10n_pt.fiscal.document"].sudo().search(
-            [("related_ref", "=", f"account.move,{invoice.id}")]
+            [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)]
         ).unlink()
         mock_request.reset_mock()
 
@@ -1070,7 +2081,7 @@ class TestInvoiceXpress(common.TransactionCase):
         # Every local trace of the issuance is gone.
         invoice.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
         self.env["l10n_pt.fiscal.document"].sudo().search(
-            [("related_ref", "=", f"account.move,{invoice.id}")]
+            [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)]
         ).unlink()
 
         self._recover_wizard(invoice, original_doc_number)
@@ -1081,7 +2092,9 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertTrue(
             self.env["l10n_pt.fiscal.document"]
             .sudo()
-            .search([("related_ref", "=", f"account.move,{invoice.id}")])
+            .search(
+                [("source_model", "=", "account.move"), ("source_id", "=", invoice.id)]
+            )
         )
 
     @patch("requests.request")
@@ -1146,7 +2159,7 @@ class TestInvoiceXpress(common.TransactionCase):
         # Every local trace of the receipt registration is gone.
         payment.write({"l10n_pt_doc_id": False, "l10n_pt_doc_number": False})
         self.env["l10n_pt.fiscal.document"].sudo().search(
-            [("related_ref", "=", f"account.payment,{payment.id}")]
+            [("source_model", "=", "account.payment"), ("source_id", "=", payment.id)]
         ).unlink()
 
         self._recover_wizard(payment, original_doc_number)
@@ -1226,7 +2239,9 @@ class TestInvoiceXpress(common.TransactionCase):
         fiscal_document = (
             self.env["l10n_pt.fiscal.document"]
             .sudo()
-            .search([("related_ref", "=", f"{payment._name},{payment.id}")])
+            .search(
+                [("source_model", "=", payment._name), ("source_id", "=", payment.id)]
+            )
         )
         self.assertEqual(fiscal_document.pdf_attachment_id, attachment)
         pdf_calls = [
@@ -1303,7 +2318,9 @@ class TestInvoiceXpress(common.TransactionCase):
         rows = (
             self.env["l10n_pt.fiscal.document"]
             .sudo()
-            .search([("related_ref", "=", f"{payment._name},{payment.id}")])
+            .search(
+                [("source_model", "=", payment._name), ("source_id", "=", payment.id)]
+            )
         )
         self.assertTrue(all(row.pdf_attachment_id for row in rows))
 
@@ -1349,6 +2366,46 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertTrue(
             any("taxes.json" in call.args[1] for call in mock_request.call_args_list)
         )
+
+    @patch("requests.request")
+    def test_connection_recovers_from_rate_limited_reads(self, mock_request):
+        """The connection probe recovers after waiting for the provider."""
+        limited = mock_response({}, status_code=429)
+        limited.headers = {"Retry-After": "3"}
+        no_header = mock_response({}, status_code=429)
+        no_header.headers = {}
+        mock_request.side_effect = [
+            limited,
+            no_header,
+            mock_response({"taxes": []}, status_code=200),
+        ]
+        settings = self.env["res.config.settings"].create({})
+        self.company.vat = False
+        with patch(
+            "odoo.addons.l10n_pt_account_invoicexpress.models.account_invoicexpress.sleep",
+            create=True,
+        ) as wait:
+            action = settings.action_l10n_pt_invoicexpress_test_connection()
+        self.assertEqual(action["params"]["type"], "success")
+        self.assertEqual(mock_request.call_count, 3)
+        self.assertEqual([call.args[0] for call in wait.call_args_list], [3, 4])
+
+    @patch("requests.request")
+    def test_connection_does_not_wait_past_retry_budget(self, mock_request):
+        """A long provider cooldown is reported rather than blocking the caller."""
+        limited = mock_response({}, status_code=429)
+        limited.headers = {"Retry-After": "60"}
+        mock_request.return_value = limited
+        settings = self.env["res.config.settings"].create({})
+        with patch(
+            "odoo.addons.l10n_pt_account_invoicexpress.models.account_invoicexpress.sleep",
+            create=True,
+        ) as wait:
+            action = settings.action_l10n_pt_invoicexpress_test_connection()
+        self.assertEqual(action["params"]["type"], "warning")
+        self.assertIn("429", action["params"]["message"])
+        self.assertEqual(mock_request.call_count, 1)
+        wait.assert_not_called()
 
     @patch("requests.request")
     def test_settings_test_connection_confirms_matching_vat(self, mock_request):
@@ -1416,7 +2473,11 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertTrue(self._receipt_calls(mock_request))
 
     def _make_invoice_with_taxes(
-        self, *taxes, invoice_date=True, doc_type="invoice_receipt"
+        self,
+        *taxes,
+        invoice_date=True,
+        doc_type="invoice_receipt",
+        move_type="out_invoice",
     ):
         provider = self.provider
         self.sale_journals.write(
@@ -1425,7 +2486,7 @@ class TestInvoiceXpress(common.TransactionCase):
                 "invoicexpress_doc_type": doc_type,
             }
         )
-        move_form = Form(self.AccountMove.with_context(default_move_type="out_invoice"))
+        move_form = Form(self.AccountMove.with_context(default_move_type=move_type))
         if invoice_date:
             move_form.invoice_date = fields.Date.today()
         move_form.partner_id = self.partnerA
@@ -1456,13 +2517,15 @@ class TestInvoiceXpress(common.TransactionCase):
             }
         )
 
-    def _get_sent_invoice(self, mock_request):
+    def _get_sent_payload(self, mock_request, endpoint):
         return next(
             json.loads(call.kwargs["data"])["invoice"]
             for call in mock_request.call_args_list
-            if call.args[0] == "POST"
-            and call.args[1].endswith("/invoice_receipts.json")
+            if call.args[0] == "POST" and call.args[1].endswith(f"/{endpoint}")
         )
+
+    def _get_sent_invoice(self, mock_request):
+        return self._get_sent_payload(mock_request, "invoice_receipts.json")
 
 
 @common.tagged("-standard", "-at_install", "post_install", "invoicexpress_live")

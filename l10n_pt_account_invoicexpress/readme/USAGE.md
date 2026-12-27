@@ -34,25 +34,58 @@ Posting finalizes that same remote draft — no duplicate document is
 created. Cancelling or deleting the draft invoice deletes the remote
 draft as well, so previews never pile up in the InvoiceXpress backend.
 
-Issued documents can also be annulled individually from their
+When the account or document type changes, Odoo does not reuse the
+previous remote draft. It cannot clean up an old draft on a different
+account; remove that draft in the original account if needed.
+
+Issued documents can also be cancelled individually from their
 **Fiscal Documents** registry row: fill in the row's **Cancellation
 Reason** first — the same reason the cancel wizard collects — then
-press **Cancel Legal Document**. This voids only that remote document;
+press **Cancel Fiscal Document**. This voids only that remote document;
 cancelling the invoice or payment itself still voids every document
 they issued.
+
+Documents issued before the module recorded the issuing account cannot
+be cancelled until a system administrator verifies them: reconnect the
+original InvoiceXpress account, open the **Fiscal Documents** row and
+press **Verify Issuing InvoiceXpress Account**. The check reads the
+remote document and only stamps the account when its ID and legal
+number match. A document whose registry row is missing entirely must
+be reconciled in the InvoiceXpress backoffice first.
+
+Before issuing receipts for a payment, Odoo checks the issuing account
+of every invoice covered by that payment. If an invoice has no
+recorded account, verify its fiscal record as described above. If the
+account differs, reconnect the original account. When Odoo issues
+receipts automatically during payment registration, a failed check
+prevents the payment from being registered and no receipts are sent
+for that payment.
+
+A linked credit or debit note also requires the original invoice's
+issuing account to match the connected account. Verify legacy
+originals before posting a correction.
 
 ## Print or backfill a certified PDF
 
 To backfill a PDF, open a posted InvoiceXpress invoice migrated from
 before Odoo 20 and choose **Print**. The invoice needs its original
-InvoiceXpress document ID, and its journal must still point to the
-InvoiceXpress account that issued it.
+InvoiceXpress document ID.
 
-The certified PDF is fetched and cached on demand: printing accepts
-only the verified provider document — it never reissues the invoice,
-sends email, or falls back to an Odoo layout. There is no dedicated
-bulk backfill action. If the PDF is unavailable, retry later or check
-the company's InvoiceXpress credentials.
+To fetch a certified PDF that is not already cached, use the original
+InvoiceXpress account. If the fiscal record predates account tracking,
+ask a system administrator to verify its issuing account using the
+steps above. This also works for a cancelled fiscal record if
+InvoiceXpress confirms that the remote document is cancelled. Stored
+PDFs remain available without reconnecting.
+
+The certified PDF is fetched and cached on demand: the provider fetch
+accepts only the verified provider document — it never reissues the
+invoice, sends email, or substitutes an Odoo layout. The standard
+**Print** action can still render an uncertified Odoo copy when the
+certified PDF is unavailable, but never for a cancelled invoice —
+there the error reaches you instead. There is no dedicated bulk
+backfill action. If the PDF is unavailable, retry later or check the
+company's InvoiceXpress credentials.
 
 ## Send an invoice
 
@@ -85,7 +118,7 @@ InvoiceXpress.
 
 VAT MOSS documents issued in the past — before migrating or directly in
 the InvoiceXpress backoffice — keep working through their lifecycle:
-annulment, PDF retrieval and payment receipts all use the correct legacy
+cancellation, PDF retrieval and payment receipts all use the correct legacy
 endpoints automatically, and their payments are receipted through the
 normal RG receipt flow like any other invoice. InvoiceXpress itself no
 longer supports the MOSS document family in its v3 API, so no new VAT

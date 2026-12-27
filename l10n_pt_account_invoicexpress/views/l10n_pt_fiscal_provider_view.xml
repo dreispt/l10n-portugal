@@ -15,8 +15,24 @@
                     string="InvoiceXpress Account"
                     invisible="code != 'invoicexpress'"
                 >
-                    <field name="invoicexpress_account_name" />
-                    <field name="invoicexpress_api_key" password="True" />
+                    <field
+                        name="invoicexpress_account_name"
+                        invisible="mode != 'production'"
+                    />
+                    <field
+                        name="invoicexpress_api_key"
+                        password="True"
+                        invisible="mode != 'production'"
+                    />
+                    <field
+                        name="invoicexpress_test_account_name"
+                        invisible="mode != 'test'"
+                    />
+                    <field
+                        name="invoicexpress_test_api_key"
+                        password="True"
+                        invisible="mode != 'test'"
+                    />
                     <field name="invoicexpress_sync_contact_details" />
                 </group>
             </group>

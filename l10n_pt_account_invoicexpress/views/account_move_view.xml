@@ -10,6 +10,17 @@
             </field>
             <!-- Provider details live inside the fiscal document page,
                  not a pane of their own. -->
+            <xpath expr="//field[@name='l10n_pt_doc_series_id']" position="after">
+                <field name="invoicexpress_family_controls_series" invisible="1" />
+            </xpath>
+            <!-- A family-controlled document resolves its series at
+                 issuance; the picker stays visible for review but is
+                 not editable. -->
+            <xpath expr="//field[@name='l10n_pt_doc_series_id']" position="attributes">
+                <attribute
+                    name="readonly"
+                >state != 'draft' or invoicexpress_family_controls_series</attribute>
+            </xpath>
             <xpath
                 expr="//group[@name='l10n_pt_fiscal_document_details']"
                 position="inside"

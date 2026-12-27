@@ -173,13 +173,14 @@ def migrate(cr, version):
     for move in moves:
         if move.l10n_pt_doc_type not in valid_doc_types:
             continue
-        FiscalDocument._register_document(
+        FiscalDocument.create_fiscal_doc(
             {
                 "provider": provider.code,
+                "provider_account": "-",
                 "company_id": move.company_id.id,
                 "doc_type": move.l10n_pt_doc_type,
                 "document_kind": "invoice",
-                "remote_id": str(move.l10n_pt_doc_id),
+                "doc_remote_id": str(move.l10n_pt_doc_id),
                 "name": move.l10n_pt_doc_number or move.name or False,
                 "date": move.invoice_date or move.date,
                 "currency_id": move.currency_id.id,
@@ -187,4 +188,5 @@ def migrate(cr, version):
                 "preview_url": permalinks.get(move.id) or False,
             },
             source=move,
+            backfill=True,
         )
