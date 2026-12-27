@@ -11,7 +11,7 @@ class AccountMove(models.Model):
         string="Historical VAT Exemption Code", readonly=True, copy=False
     )
 
-    def action_post(self):
+    def _post(self, soft=True):
         # PT requirement: a reason must be given whenever tax is not
         # charged. The tax itself requires one, but a tax stored before
         # that rule may still lack it; this catches those at posting.
@@ -37,4 +37,4 @@ class AccountMove(models.Model):
                         taxes=", ".join(missing_reason.mapped("name")),
                     )
                 )
-        return super().action_post()
+        return super()._post(soft=soft)
