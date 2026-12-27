@@ -1,0 +1,776 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="generator" content="Docutils: https://docutils.sourceforge.io/" />
+<title>Portugal - Stock Fiscal Provider</title>
+<style type="text/css">
+
+/*
+:Author: David Goodger (goodger@python.org)
+:Id: $Id: html4css1.css 9511 2024-01-13 09:50:07Z milde $
+:Copyright: This stylesheet has been placed in the public domain.
+
+Default cascading style sheet for the HTML output of Docutils.
+Despite the name, some widely supported CSS2 features are used.
+
+See https://docutils.sourceforge.io/docs/howto/html-stylesheets.html for how to
+customize this style sheet.
+*/
+
+/* used to remove borders from tables and images */
+.borderless, table.borderless td, table.borderless th {
+  border: 0 }
+
+table.borderless td, table.borderless th {
+  /* Override padding for "table.docutils td" with "! important".
+     The right padding separates the table cells. */
+  padding: 0 0.5em 0 0 ! important }
+
+.first {
+  /* Override more specific margin styles with "! important". */
+  margin-top: 0 ! important }
+
+.last, .with-subtitle {
+  margin-bottom: 0 ! important }
+
+.hidden {
+  display: none }
+
+.subscript {
+  vertical-align: sub;
+  font-size: smaller }
+
+.superscript {
+  vertical-align: super;
+  font-size: smaller }
+
+a.toc-backref {
+  text-decoration: none ;
+  color: black }
+
+blockquote.epigraph {
+  margin: 2em 5em ; }
+
+dl.docutils dd {
+  margin-bottom: 0.5em }
+
+object[type="image/svg+xml"], object[type="application/x-shockwave-flash"] {
+  overflow: hidden;
+}
+
+/* Uncomment (and remove this text!) to get bold-faced definition list terms
+dl.docutils dt {
+  font-weight: bold }
+*/
+
+div.abstract {
+  margin: 2em 5em }
+
+div.abstract p.topic-title {
+  font-weight: bold ;
+  text-align: center }
+
+div.admonition, div.attention, div.caution, div.danger, div.error,
+div.hint, div.important, div.note, div.tip, div.warning {
+  margin: 2em ;
+  border: medium outset ;
+  padding: 1em }
+
+div.admonition p.admonition-title, div.hint p.admonition-title,
+div.important p.admonition-title, div.note p.admonition-title,
+div.tip p.admonition-title {
+  font-weight: bold ;
+  font-family: sans-serif }
+
+div.attention p.admonition-title, div.caution p.admonition-title,
+div.danger p.admonition-title, div.error p.admonition-title,
+div.warning p.admonition-title, .code .error {
+  color: red ;
+  font-weight: bold ;
+  font-family: sans-serif }
+
+/* Uncomment (and remove this text!) to get reduced vertical space in
+   compound paragraphs.
+div.compound .compound-first, div.compound .compound-middle {
+  margin-bottom: 0.5em }
+
+div.compound .compound-last, div.compound .compound-middle {
+  margin-top: 0.5em }
+*/
+
+div.dedication {
+  margin: 2em 5em ;
+  text-align: center ;
+  font-style: italic }
+
+div.dedication p.topic-title {
+  font-weight: bold ;
+  font-style: normal }
+
+div.figure {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+div.footer, div.header {
+  clear: both;
+  font-size: smaller }
+
+div.line-block {
+  display: block ;
+  margin-top: 1em ;
+  margin-bottom: 1em }
+
+div.line-block div.line-block {
+  margin-top: 0 ;
+  margin-bottom: 0 ;
+  margin-left: 1.5em }
+
+div.sidebar {
+  margin: 0 0 0.5em 1em ;
+  border: medium outset ;
+  padding: 1em ;
+  background-color: #ffffee ;
+  width: 40% ;
+  float: right ;
+  clear: right }
+
+div.sidebar p.rubric {
+  font-family: sans-serif ;
+  font-size: medium }
+
+div.system-messages {
+  margin: 5em }
+
+div.system-messages h1 {
+  color: red }
+
+div.system-message {
+  border: medium outset ;
+  padding: 1em }
+
+div.system-message p.system-message-title {
+  color: red ;
+  font-weight: bold }
+
+div.topic {
+  margin: 2em }
+
+h1.section-subtitle, h2.section-subtitle, h3.section-subtitle,
+h4.section-subtitle, h5.section-subtitle, h6.section-subtitle {
+  margin-top: 0.4em }
+
+h1.title {
+  text-align: center }
+
+h2.subtitle {
+  text-align: center }
+
+hr.docutils {
+  width: 75% }
+
+img.align-left, .figure.align-left, object.align-left, table.align-left {
+  clear: left ;
+  float: left ;
+  margin-right: 1em }
+
+img.align-right, .figure.align-right, object.align-right, table.align-right {
+  clear: right ;
+  float: right ;
+  margin-left: 1em }
+
+img.align-center, .figure.align-center, object.align-center {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+table.align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.align-left {
+  text-align: left }
+
+.align-center {
+  clear: both ;
+  text-align: center }
+
+.align-right {
+  text-align: right }
+
+/* reset inner alignment in figures */
+div.align-right {
+  text-align: inherit }
+
+/* div.align-center * { */
+/*   text-align: left } */
+
+.align-top    {
+  vertical-align: top }
+
+.align-middle {
+  vertical-align: middle }
+
+.align-bottom {
+  vertical-align: bottom }
+
+ol.simple, ul.simple {
+  margin-bottom: 1em }
+
+ol.arabic {
+  list-style: decimal }
+
+ol.loweralpha {
+  list-style: lower-alpha }
+
+ol.upperalpha {
+  list-style: upper-alpha }
+
+ol.lowerroman {
+  list-style: lower-roman }
+
+ol.upperroman {
+  list-style: upper-roman }
+
+p.attribution {
+  text-align: right ;
+  margin-left: 50% }
+
+p.caption {
+  font-style: italic }
+
+p.credits {
+  font-style: italic ;
+  font-size: smaller }
+
+p.label {
+  white-space: nowrap }
+
+p.rubric {
+  font-weight: bold ;
+  font-size: larger ;
+  color: maroon ;
+  text-align: center }
+
+p.sidebar-title {
+  font-family: sans-serif ;
+  font-weight: bold ;
+  font-size: larger }
+
+p.sidebar-subtitle {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+p.topic-title {
+  font-weight: bold }
+
+pre.address {
+  margin-bottom: 0 ;
+  margin-top: 0 ;
+  font: inherit }
+
+pre.literal-block, pre.doctest-block, pre.math, pre.code {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+pre.code .ln { color: gray; } /* line numbers */
+pre.code, code { background-color: #eeeeee }
+pre.code .comment, code .comment { color: #5C6576 }
+pre.code .keyword, code .keyword { color: #3B0D06; font-weight: bold }
+pre.code .literal.string, code .literal.string { color: #0C5404 }
+pre.code .name.builtin, code .name.builtin { color: #352B84 }
+pre.code .deleted, code .deleted { background-color: #DEB0A1}
+pre.code .inserted, code .inserted { background-color: #A3D289}
+
+span.classifier {
+  font-family: sans-serif ;
+  font-style: oblique }
+
+span.classifier-delimiter {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+span.interpreted {
+  font-family: sans-serif }
+
+span.option {
+  white-space: nowrap }
+
+span.pre {
+  white-space: pre }
+
+span.problematic, pre.problematic {
+  color: red }
+
+span.section-subtitle {
+  /* font-size relative to parent (h1..h6 element) */
+  font-size: 80% }
+
+table.citation {
+  border-left: solid 1px gray;
+  margin-left: 1px }
+
+table.docinfo {
+  margin: 2em 4em }
+
+table.docutils {
+  margin-top: 0.5em ;
+  margin-bottom: 0.5em }
+
+table.footnote {
+  border-left: solid 1px black;
+  margin-left: 1px }
+
+table.docutils td, table.docutils th,
+table.docinfo td, table.docinfo th {
+  padding-left: 0.5em ;
+  padding-right: 0.5em ;
+  vertical-align: top }
+
+table.docutils th.field-name, table.docinfo th.docinfo-name {
+  font-weight: bold ;
+  text-align: left ;
+  white-space: nowrap ;
+  padding-left: 0 }
+
+/* "booktabs" style (no vertical lines) */
+table.docutils.booktabs {
+  border: 0px;
+  border-top: 2px solid;
+  border-bottom: 2px solid;
+  border-collapse: collapse;
+}
+table.docutils.booktabs * {
+  border: 0px;
+}
+table.docutils.booktabs th {
+  border-bottom: thin solid;
+  text-align: left;
+}
+
+h1 tt.docutils, h2 tt.docutils, h3 tt.docutils,
+h4 tt.docutils, h5 tt.docutils, h6 tt.docutils {
+  font-size: 100% }
+
+ul.auto-toc {
+  list-style-type: none }
+
+</style>
+</head>
+<body>
+<div class="document">
+
+
+<a class="reference external image-reference" href="https://odoo-community.org/get-involved?utm_source=readme">
+<img alt="Odoo Community Association" src="https://odoo-community.org/readme-banner-image" />
+</a>
+<div class="section" id="portugal-stock-fiscal-provider">
+<h1>Portugal - Stock Fiscal Provider</h1>
+<!-- !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!! This file is generated by oca-gen-addon-readme !!
+!! changes will be overwritten.                   !!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!! source digest: sha256:c173e72241b836bf60cc6e1b50bd23a11158427b0cba2c56533e577e06ce97db
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
+<p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Beta" src="https://img.shields.io/badge/maturity-Beta-yellow.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/lgpl-3.0-standalone.html"><img alt="License: LGPL-3" src="https://img.shields.io/badge/license-LGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_stock_fiscal_provider"><img alt="OCA/l10n-portugal" src="https://img.shields.io/badge/github-OCA%2Fl10n--portugal-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/l10n-portugal-20-0/l10n-portugal-20-0-l10n_pt_stock_fiscal_provider"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/l10n-portugal&amp;target_branch=20.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
+<div class="section" id="stock-fiscal-provider">
+<h2>Stock Fiscal Provider</h2>
+<p>Provider-agnostic framework for Portuguese certified transport documents
+(guias de transporte) issued on deliveries, using the shared
+<tt class="docutils literal">l10n_pt_fiscal_provider</tt> runtime for stock. It does not require the
+accounting fiscal provider bridge.</p>
+<p>Operation types (<tt class="docutils literal">stock.picking.type</tt>) play the same role journals
+play for invoices: they hold the legal document provider, the AT
+document type (GT/GR/GA/GC/GD) and a default fiscal series. Pickings
+(<tt class="docutils literal">stock.picking</tt>) snapshot that configuration at creation and issue
+the legal document when they are validated; cancelling a picking with an
+issued document voids it remotely first, and pickings linked to fiscal
+documents cannot be deleted.</p>
+<p><strong>Table of contents</strong></p>
+</div>
+<div class="section" id="configuration">
+<h2>Configuration</h2>
+</div>
+<div class="section" id="configure">
+<h2>Configure</h2>
+<ol class="arabic simple">
+<li>Install a legal document provider adapter (e.g. FaturaCerto) and
+configure its credentials on the company.</li>
+<li>On each operation type that must issue transport documents, open the
+<strong>Portugal Fiscal Documents</strong> tab and set:<ul>
+<li><strong>Legal Document Provider</strong></li>
+<li><strong>Legal Document Type</strong> (GT transport, GR dispatch, GA asset
+movement, GC consignment, GD return)</li>
+<li><strong>Document Series</strong> (optional pin; run <em>Sync</em> on the fiscal series
+list first to mirror the provider’s series)</li>
+</ul>
+</li>
+<li>Provider and document type must be set together; providers are only
+accepted on operation types of Portuguese companies.</li>
+</ol>
+</div>
+<div class="section" id="usage">
+<h2>Usage</h2>
+</div>
+<div class="section" id="usage-1">
+<h2>Usage</h2>
+<ul class="simple">
+<li>New pickings copy the provider, document type and series pin from
+their operation type; provider changes on the operation type refresh
+unissued draft pickings only.</li>
+<li>On the picking form, the <strong>Portugal Fiscal Document</strong> page shows the
+provider, derived document type, issued document id/number, the
+<strong>Legal Document Date</strong> and the cancellation audit. A per-document
+<strong>Document Series</strong> pick is available while the picking is not done.</li>
+<li>Validating the picking issues the legal document on the provider; the
+provider PDF is fetched best-effort and stored on the fiscal document
+registry row.</li>
+<li><strong>Print</strong> on a validated picking serves the certified provider PDF —
+the stored copy, or a fresh fetch stored on first print; pickings
+without an issued document keep the native delivery slip.</li>
+<li>A done picking without a document — or one needing an additional one —
+gets it through <strong>New Legal Transport Document</strong> at the end of the
+Document group (asks for confirmation) or the same-named Action menu
+entry, which also covers bulk issuance from the list.</li>
+<li>Analysing/cancelling: <tt class="docutils literal">action_cancel</tt> voids the remote document
+before the local cancel; pickings with fiscal documents cannot be
+deleted. Individual documents are cancelled per registry row —
+<strong>Fiscal Documents → Cancel Fiscal Document</strong> — which asks for the
+cancellation reason sent to the provider.</li>
+<li>The <strong>Fiscal Documents</strong> smart button lists the registry rows issued
+from the picking.</li>
+</ul>
+</div>
+<div class="section" id="development">
+<h2>Development</h2>
+<div class="section" id="stock-fiscal-provider-developer-guide">
+<h3>Stock fiscal provider developer guide</h3>
+<p>This supplement describes the provider contract for legal transport
+documents issued from <tt class="docutils literal">stock.picking</tt>.</p>
+<p>Read the <a class="reference external" href="https://github.com/OCA/l10n-portugal/blob/20.0/l10n_pt_account_fiscal_provider/readme/DEVELOP.md">base fiscal provider developer
+guide</a>
+first. It covers provider registration, cooperative <tt class="docutils literal">self.code</tt>
+dispatch, security, idempotency, PDF rules and testing. This file only
+adds the stock family details.</p>
+<p>This is the developer documentation fragment for the module. The
+generated <tt class="docutils literal">README.rst</tt> and <tt class="docutils literal">static/description/index.html</tt> are
+derived artifacts; edit this fragment, not those files.</p>
+<div class="section" id="scope">
+<h4>Scope</h4>
+<p>The stock bridge covers transport document types such as:</p>
+<ul class="simple">
+<li>GT - transport document;</li>
+<li>GR - dispatch document;</li>
+<li>GD - return document.</li>
+</ul>
+<p>The fiscal configuration record is the operation type,
+<tt class="docutils literal">stock.picking.type</tt>. It carries the provider, default document type
+and optional series pins. A picking snapshots provider and document-type
+configuration when it is created or refreshed. Users can override the
+type within the rules exposed by the bridge.</p>
+<p>One picking can carry several legal transport documents. The picking’s
+<tt class="docutils literal">l10n_pt_doc_id</tt> and <tt class="docutils literal">l10n_pt_doc_number</tt> point to the newest one;
+the fiscal registry is the complete history.</p>
+<p>A split provider implementation typically depends on the stock bridge
+and on its account adapter, which owns the provider code declaration,
+credentials and API plumbing:</p>
+<pre class="code python literal-block">
+<span class="s2">&quot;depends&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;l10n_pt_stock_fiscal_provider&quot;</span><span class="p">,</span> <span class="s2">&quot;l10n_pt_account_myprovider&quot;</span><span class="p">]</span>
+</pre>
+<p>A self-contained provider can instead declare everything in one addon.
+Keep the same cooperative dispatch rules either way.</p>
+</div>
+<div class="section" id="what-the-stock-framework-owns">
+<h4>What the stock framework owns</h4>
+<p>The bridge already owns:</p>
+<ul class="simple">
+<li>copying and refreshing operation-type fiscal defaults on pickings;</li>
+<li>provider installation and availability checks;</li>
+<li>the guide issuance policy: automatic, on print or manual;</li>
+<li>pre-flight before validation or explicit issuance;</li>
+<li>issuance triggers after validation, on explicit action or on print;</li>
+<li>all-or-nothing pre-flight ordering for batch validation;</li>
+<li>the manual additional-document action;</li>
+<li>print selection of the newest still-valid document;</li>
+<li>uncertified delivery-slip fallback;</li>
+<li>source-level cancellation of draft pickings and the explicit
+cancellation action for validated pickings;</li>
+<li>PDF byte validation, attachment storage, preview pinning and
+cancellation invalidation.</li>
+</ul>
+<p>The adapter must not duplicate print orchestration or attachment
+handling.</p>
+</div>
+<div class="section" id="which-core-hooks-transport-adapters-implement">
+<h4>Which core hooks transport adapters implement</h4>
+<p>Transport providers use the core contract from the base guide. There is
+no separate <tt class="docutils literal">_issue_stock_fiscal_document</tt> hook today.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="61%" />
+<col width="39%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Hook</th>
+<th class="head">Transport-specific expectations</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td><tt class="docutils literal">_is_available(config_record)</tt></td>
+<td>Handle <tt class="docutils literal">stock.picking.type</tt> as
+the configuration record. Check
+the company fiscal country,
+provider-account link and
+credentials. Delegate other record
+models to <tt class="docutils literal">super()</tt> so the
+account adapter can handle
+journals.</td>
+</tr>
+<tr><td><tt class="docutils literal">_get_document_type(document)</tt></td>
+<td>For <tt class="docutils literal">stock.picking</tt>, derive the
+intended AT transport type from
+the operation-type configuration
+or the picking snapshot according
+to the bridge semantics. Return
+<tt class="docutils literal">False</tt> or delegate for
+unsupported types. Must not call
+remote APIs.</td>
+</tr>
+<tr><td><tt class="docutils literal">_check_document_before_issue(document)</tt></td>
+<td>Validate addresses, transport
+data, tax exemption data, document
+type support and provider payload
+constraints. The framework calls
+it before validation when
+applicable and from the core
+issuance entry point.</td>
+</tr>
+<tr><td><tt class="docutils literal">_create_fiscal_document(document)</tt></td>
+<td>Create and finalize one transport
+document for a validated picking.
+Store identity with
+<tt class="docutils literal">additional=True</tt> and report the
+issuance result to the registry
+(<tt class="docutils literal">document_kind = &quot;transport&quot;</tt>).
+Make reissued operations
+retry-safe within the limits
+described below.</td>
+</tr>
+<tr><td><tt class="docutils literal">_annul_unregistered_document(document)</tt></td>
+<td>Optional fallback voiding a remote
+guide whose registry rows are
+missing, resolved through the
+picking pointer.</td>
+</tr>
+<tr><td><tt class="docutils literal">_cancel_fiscal_document_row(fiscal_document)</tt></td>
+<td>Cancel one transport registry row
+without touching sibling rows:
+confirm the remote cancellation,
+then call
+<tt class="docutils literal">_record_cancellation()</tt> on the
+row. Important because a picking
+can have several guides.</td>
+</tr>
+<tr><td><tt class="docutils literal">_get_fiscal_document_pdf(document, remote_id=None)</tt></td>
+<td>Return the PDF bytes for the
+requested remote document. The
+framework passes the registry
+row’s <tt class="docutils literal">doc_remote_id</tt> when
+printing an older valid document.</td>
+</tr>
+<tr><td><tt class="docutils literal">_supports_document_series(document)</tt></td>
+<td>Whether the provider can transmit
+a chosen series for this picking.
+Cheap and local.</td>
+</tr>
+<tr><td><tt class="docutils literal">_sync_document_series()</tt></td>
+<td>Mirror the provider’s transport
+series catalog.</td>
+</tr>
+</tbody>
+</table>
+<div class="section" id="type-derivation-and-issuance-type">
+<h5>Type derivation and issuance type</h5>
+<p><tt class="docutils literal">_get_document_type(picking)</tt> feeds the picking’s stored type when the
+bridge derives or refreshes defaults. It normally looks at the
+operation-type pin. At issuance time the adapter must instead use the
+stored <tt class="docutils literal">picking.l10n_pt_doc_type</tt>, because that is the value the user
+saw and may have overridden. Keep these two directions separate:
+deriving the snapshot from the issuance implementation can become
+circular.</p>
+</div>
+</div>
+<div class="section" id="issuance-rules-specific-to-pickings">
+<h4>Issuance rules specific to pickings</h4>
+<p>A transport issuance implementation should follow this sequence, entered
+through <tt class="docutils literal">picking.l10n_pt_create_document()</tt> so the framework runs
+provider preflight and stamps the issuance ordinal. Do not rerun
+preflight inside the hook merely because issuance was explicit:</p>
+<ol class="arabic">
+<li><p class="first">Guard by provider code and delegate non-picking sources to
+<tt class="docutils literal">super()</tt>.</p>
+</li>
+<li><p class="first">Enforce one picking, write access, the expected provider and state
+<tt class="docutils literal">done</tt>.</p>
+</li>
+<li><p class="first">Resolve the stored <tt class="docutils literal">picking.l10n_pt_doc_type</tt> and reject
+unsupported types. This respects manual overrides and
+additional-document use cases better than recomputing only the
+operation-type default.</p>
+</li>
+<li><p class="first">Build the complete provider payload before mutating remotely.</p>
+</li>
+<li><p class="first">Create and finalize the remote document using the provider’s
+idempotency or lookup mechanism when one exists. If finalization is
+ambiguous, verify remote state before reporting success.</p>
+</li>
+<li><p class="first">Extract the stable remote identifier and legal number.</p>
+</li>
+<li><p class="first">Store the source pointer with:</p>
+<pre class="code python literal-block">
+<span class="n">picking</span><span class="o">.</span><span class="n">_l10n_pt_store_document</span><span class="p">(</span><span class="w">
+</span>    <span class="n">remote_id</span><span class="p">,</span><span class="w">
+</span>    <span class="n">number</span><span class="p">,</span><span class="w">
+</span>    <span class="n">additional</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
+</span><span class="p">)</span>
+</pre>
+<p><tt class="docutils literal">additional=True</tt> is required even for the first implementation of
+a multi-guide provider. It documents that later explicit issuance is
+a new document rather than an illegal relink.</p>
+</li>
+<li><p class="first">Record the confirmed guide with:</p>
+<pre class="code python literal-block">
+<span class="n">picking</span><span class="o">.</span><span class="n">_l10n_pt_record_issued_transport</span><span class="p">(</span><span class="w">
+</span>    <span class="bp">self</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">doc_type</span><span class="p">,</span> <span class="n">remote_id</span><span class="p">,</span> <span class="n">number</span><span class="p">,</span> <span class="n">preview_url</span><span class="o">=</span><span class="n">preview_url</span><span class="w">
+</span><span class="p">)</span>
+</pre>
+<p>The bridge supplies the picking, date and document kind. Each guide
+gets its own registry row.</p>
+</li>
+</ol>
+<p>Use <tt class="docutils literal">self._l10n_pt_issuance_ordinal()</tt> in the provider operation key.
+A key based only on the picking would collapse deliberate additional
+guides; a random key would not survive a rollback. With a provider-side
+idempotency or lookup mechanism, a retry reuses the same ordinal and a
+deliberate later guide gets a new one. If remote state cannot be
+confirmed, report the ambiguity rather than minting another guide.</p>
+</div>
+<div class="section" id="cancellation-semantics">
+<h4>Cancellation semantics</h4>
+<p>A validated delivery cannot be cancelled as a stock operation. The
+bridge therefore exposes a fiscal-only cancellation action: it calls the
+framework’s source-level cancellation template without changing the
+picking state.</p>
+<p>The adapter implements the row-level hook only.
+<tt class="docutils literal">_cancel_fiscal_document_row</tt> voids one remote document and mirrors it
+with <tt class="docutils literal">_record_cancellation()</tt>; <tt class="docutils literal">_annul_unregistered_document</tt> is the
+optional fallback when the whole row set is absent. The framework
+iterates the picking’s active registry rows and never cancels the
+picking itself. Within that flow:</p>
+<ul class="simple">
+<li>active registry rows are the list of remote documents to cancel;</li>
+<li>each row transitions only after its remote cancellation is confirmed;</li>
+<li>an already-cancelled remote document counts as success only after
+confirmation;</li>
+<li>a failure on one row stops the operation before local mirroring of
+that row;</li>
+<li>row-level cancellation does not affect sibling rows;</li>
+<li>the pre-cancellation PDF remains only a detached audit attachment.</li>
+</ul>
+<p>Do not serve a cancelled guide as the current print version. The stock
+print path deliberately selects only rows still in state <tt class="docutils literal">done</tt>. With
+no valid guide left, printing falls back to the uncertified native
+delivery slip.</p>
+</div>
+<div class="section" id="pdf-semantics">
+<h4>PDF semantics</h4>
+<p>The newest still-valid registry row backs the certified print. The
+framework passes that row’s remote identifier to
+<tt class="docutils literal">_get_fiscal_document_pdf</tt>. Implement the hook so it honors the
+explicit <tt class="docutils literal">remote_id</tt> argument instead of always using
+<tt class="docutils literal">picking.l10n_pt_doc_id</tt>; the picking pointer can reference a newer or
+already cancelled document.</p>
+<p>The adapter returns bytes. A still-rendering PDF is signaled with
+<tt class="docutils literal">L10nPtPdfPendingError</tt>; the bridge applies the shared bounded retry
+primitive during issuance synchronization. The bridge stores the bytes
+as a plain attachment, links <tt class="docutils literal">pdf_attachment_id</tt> on the row and pins
+the picking preview. Do not create or rewrite attachments in the
+adapter.</p>
+</div>
+<div class="section" id="reference-implementation">
+<h4>Reference implementation</h4>
+<p><tt class="docutils literal">l10n_pt_stock_invoicexpress/models/l10n_pt_fiscal_provider_invoicexpress.py</tt>
+is the reference implementation. It demonstrates:</p>
+<ul class="simple">
+<li>operation-type availability checks;</li>
+<li>automatic outgoing operation-type configuration;</li>
+<li>GT/GR/GD endpoint mapping;</li>
+<li>validation-time issuance;</li>
+<li>multi-document source identity with <tt class="docutils literal">additional=True</tt>;</li>
+<li>transport registry registration;</li>
+<li>source-level and row-level cancellation;</li>
+<li>PDF retrieval by remote ID.</li>
+</ul>
+<p>It also shows areas the base framework could absorb in the future,
+especially cancellation orchestration. Those are evaluation items in the
+base guide, not requirements to copy.</p>
+</div>
+<div class="section" id="adapter-checklist">
+<h4>Adapter checklist</h4>
+<p>A transport provider adapter is ready when it:</p>
+<ul class="simple">
+<li>☐ handles <tt class="docutils literal">stock.picking.type</tt> in <tt class="docutils literal">_is_available</tt> and delegates
+other configuration records;</li>
+<li>☐ derives and validates AT transport types without remote calls;</li>
+<li>☐ validates addresses and transport payload data before issuance;</li>
+<li>☐ issues final remote documents with the strongest retry correlation
+the provider API and current issuance-intent contract allow;</li>
+<li>☐ stores the newest identity with <tt class="docutils literal">additional=True</tt>;</li>
+<li>☐ reports every issued guide’s result to the registry as a transport
+fiscal document;</li>
+<li>☐ implements source-level and row-level idempotent cancellation;</li>
+<li>☐ honors <tt class="docutils literal">remote_id</tt> in PDF retrieval;</li>
+<li>☐ implements series synchronization and transmission when supported;</li>
+<li>☐ tests validation, manual additional issuance, print, cancellation,
+row-level cancellation and multi-guide behavior.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="section" id="bug-tracker">
+<h2>Bug Tracker</h2>
+<p>Bugs are tracked on <a class="reference external" href="https://github.com/OCA/l10n-portugal/issues">GitHub Issues</a>.
+In case of trouble, please check there if your issue has already been reported.
+If you spotted it first, help us to smash it by providing a detailed and welcomed
+<a class="reference external" href="https://github.com/OCA/l10n-portugal/issues/new?body=module:%20l10n_pt_stock_fiscal_provider%0Aversion:%2020.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**">feedback</a>.</p>
+<p>Do not contact contributors directly about support or help with technical issues.</p>
+</div>
+<div class="section" id="credits">
+<h2>Credits</h2>
+<div class="section" id="authors">
+<h3>Authors</h3>
+<ul class="simple">
+<li>Daniel Reis</li>
+</ul>
+</div>
+<div class="section" id="maintainers">
+<h3>Maintainers</h3>
+<p>This module is maintained by the OCA.</p>
+<a class="reference external image-reference" href="https://odoo-community.org">
+<img alt="Odoo Community Association" src="https://odoo-community.org/logo.png" />
+</a>
+<p>OCA, or the Odoo Community Association, is a nonprofit organization whose
+mission is to support the collaborative development of Odoo features and
+promote its widespread use.</p>
+<p>Current <a class="reference external" href="https://odoo-community.org/page/maintainer-role">maintainer</a>:</p>
+<p><a class="reference external image-reference" href="https://github.com/dreispt"><img alt="dreispt" src="https://github.com/dreispt.png?size=40px" /></a></p>
+<p>This module is part of the <a class="reference external" href="https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_stock_fiscal_provider">OCA/l10n-portugal</a> project on GitHub.</p>
+<p>You are welcome to contribute. To learn how please visit <a class="reference external" href="https://odoo-community.org/page/Contribute">https://odoo-community.org/page/Contribute</a>.</p>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
