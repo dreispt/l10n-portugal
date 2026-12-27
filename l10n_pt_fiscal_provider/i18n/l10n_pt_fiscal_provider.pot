@@ -17,14 +17,12 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "%(count)s series synchronized."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "%(doc)s already carries legal document %(number)s; it cannot be relinked."
@@ -55,7 +53,6 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "Document %(doc)s is missing the legal document type!"
 msgstr ""
@@ -77,16 +74,18 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "Document series"
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider__mode
+msgid "Environment"
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_fiscal_document_ids
 msgid "Fiscal Documents"
@@ -105,6 +104,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__id
 #: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_series__id
 msgid "ID"
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider__mode
+msgid ""
+"In Test mode, the adapter must use test credentials or refuse requests."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
@@ -155,7 +160,6 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "Legal document PDF pending"
 msgstr ""
@@ -167,22 +171,18 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "No legal document provider is configured on this company."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "No series synchronized — the provider may not expose a series API."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "Only internal users can synchronize document series."
@@ -190,7 +190,6 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "Open"
 msgstr ""
@@ -198,6 +197,12 @@ msgstr ""
 #. module: l10n_pt_fiscal_provider
 #: model:ir.module.module,shortdesc:base.module_l10n_pt_fiscal_provider
 msgid "Portugal - Fiscal Provider"
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_provider.selection__l10n_pt_fiscal_provider__mode__production
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Production"
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
@@ -221,7 +226,6 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
 msgid "Series synchronized for the configured providers (%(count)s records)."
 msgstr ""
@@ -233,12 +237,37 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Switch to Production mode"
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid ""
+"Switch to Production mode? Future requests will use production credentials."
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Switch to Test mode"
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
 msgid "Sync Document Series"
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_provider.selection__l10n_pt_fiscal_provider__mode__test
+msgid "Test"
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Test Mode"
+msgstr ""
+
+#. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid ""
 "The %(provider)s provider does not support cancelling individual legal "
@@ -247,28 +276,24 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "The %(provider)s provider does not support cancelling legal documents."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "The %(provider)s provider does not support issuing legal documents."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "The legal document PDF is unavailable. Try again later."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The legal document has not been issued. Issue it before printing or sending "
@@ -277,15 +302,12 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "The legal document on %(doc)s is missing its identifier or number."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid "The legal document provider %(code)s is not installed."
@@ -293,7 +315,6 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
 "The legal document provider %(code)s is not installed. Reinstall it to "
@@ -302,21 +323,18 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "The provider did not return a document number."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "The provider did not return a remote document ID."
 msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid ""
 "The provider returned %(type)s, which does not belong to the %(kind)s "
@@ -325,14 +343,6 @@ msgstr ""
 
 #. module: l10n_pt_fiscal_provider
 #. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 msgid "The provider returned a document for a different company."
-msgstr ""
-
-#. module: l10n_pt_fiscal_provider
-#. odoo-python
-#: code:addons/l10n-portugal/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "related_ref"
 msgstr ""
