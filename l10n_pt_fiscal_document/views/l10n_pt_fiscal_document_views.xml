@@ -16,7 +16,7 @@
         <field name="name">l10n_pt.fiscal.document.list</field>
         <field name="model">l10n_pt.fiscal.document</field>
         <field name="arch" type="xml">
-            <list>
+            <list create="false">
                 <field name="name" />
                 <field name="doc_type" />
                 <field name="document_kind" optional="hide" />
@@ -39,27 +39,19 @@
         <field name="name">l10n_pt.fiscal.document.form</field>
         <field name="model">l10n_pt.fiscal.document</field>
         <field name="arch" type="xml">
-            <form>
+            <form create="false">
                 <header>
                     <button
                         name="action_open_related_document"
                         type="object"
                         string="Open Related Document"
-                        invisible="not related_ref"
+                        invisible="not source_model"
                     />
                     <button
                         name="action_preview"
                         type="object"
                         string="Preview"
                         invisible="not pdf_attachment_id and not preview_url"
-                    />
-                    <button
-                        name="action_l10n_pt_cancel_document"
-                        type="object"
-                        string="Cancel Legal Document"
-                        confirm="Void this legal document on the provider? This cannot be undone."
-                        invisible="state != 'done'"
-                        groups="base.group_system"
                     />
                     <field
                         name="state"
@@ -79,11 +71,12 @@
                     <group>
                         <group string="Document">
                             <field name="provider" />
-                            <field name="remote_id" />
+                            <field name="provider_account" />
+                            <field name="doc_remote_id" />
                             <field name="atcud" />
                             <field name="environment" />
-                            <field name="referencia_externa" />
-                            <field name="related_ref" />
+                            <field name="external_reference" />
+                            <field name="source_model" invisible="1" />
                             <field name="pdf_attachment_id" />
                             <field
                                 name="preview_url"
@@ -113,8 +106,8 @@
         <field name="arch" type="xml">
             <search>
                 <field name="name" />
-                <field name="remote_id" />
-                <field name="referencia_externa" />
+                <field name="doc_remote_id" />
+                <field name="external_reference" />
                 <field name="document_kind" />
                 <separator />
                 <filter name="date" date="date" />
@@ -170,7 +163,7 @@
         name="Fiscal Documents"
         parent="account.menu_finance_reports"
         action="l10n_pt_fiscal_document_action"
-        groups="base.group_no_one"
+        groups="-base.group_no_one"
         sequence="90"
     />
 </odoo>

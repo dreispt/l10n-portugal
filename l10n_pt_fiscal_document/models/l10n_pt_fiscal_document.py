@@ -1,16 +1,23 @@
 # Copyright (C) 2026 Daniel Reis <dreis.pt@gmail.com>
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
+import os
+
 from odoo import api, exceptions, fields, models
+from odoo.fields import Domain
+from odoo.tools import format_date
 
 
 class L10nPtFiscalDocument(models.Model):
     _name = "l10n_pt.fiscal.document"
     _description = "Reported Fiscal Document"
     _order = "date desc, id desc"
+    _check_company_auto = True
 
-    provider = fields.Char(required=True)
-    provider_account = fields.Char(required=True, default="-", copy=False)
+    provider = fields.Char(required=True, readonly=True)
+    provider_account = fields.Char(
+        string="Issuing Account", required=True, readonly=True
+    )
     company_id = fields.Many2one(
         "res.company",
         required=True,
@@ -35,10 +42,11 @@ class L10nPtFiscalDocument(models.Model):
         "registration so consumers can filter without knowing the "
         "provider's doc_type vocabulary.",
     )
-    remote_id = fields.Char(
+    doc_remote_id = fields.Char(
         string="Provider Document ID",
         required=True,
-        help="The document identifier on the provider side.",
+        help="Identifier assigned by the provider to this document, "
+        "not its legal document number.",
     )
     name = fields.Char(string="Document Number")
     atcud = fields.Char()
@@ -54,7 +62,7 @@ class L10nPtFiscalDocument(models.Model):
         string="Cancellation Reason",
         copy=False,
         help="Reason sent to the provider when the document is "
-        "annulled; kept for audit after cancellation.",
+        "cancelled; kept for audit.",
     )
     date = fields.Date()
     currency_id = fields.Many2one(
@@ -67,7 +75,7 @@ class L10nPtFiscalDocument(models.Model):
         help="Provider environment the document was issued in, "
         "e.g. sandbox or production.",
     )
-    referencia_externa = fields.Char(
+    external_reference = fields.Char(
         help="Idempotency key sent to the provider at issuance, used "
         "to correlate the registry row with the provider's records "
         "and audit which payload produced the document.",
@@ -83,254 +91,235 @@ class L10nPtFiscalDocument(models.Model):
         string="Preview URL",
         readonly=True,
         copy=False,
-        help="External URL of the fiscal document on the provider "
-        "side, used as fallback when no PDF was downloaded.",
+        help="Link to the document on the provider's website. "
+        "The Preview action opens it when no PDF is attached.",
     )
-    related_ref = fields.Reference(
-        string="Related Document",
-        selection="_select_related_ref_models",
-        index=True,
-        help="The Odoo document this fiscal document was issued from.",
+    source_model = fields.Char(readonly=True)
+    source_id = fields.Many2oneReference(model_field="source_model", readonly=True)
+    source_move_id = fields.Many2one(
+        "account.move", compute="_compute_account_sources", store=True, precompute=True
+    )
+    source_payment_id = fields.Many2one(
+        "account.payment",
+        compute="_compute_account_sources",
+        store=True,
+        precompute=True,
     )
 
+    _source_index = models.Index("(source_model, source_id)")
+
+    # Provider document IDs can repeat across accounts.
     _unique_remote_document = models.Constraint(
-        "UNIQUE(provider, provider_account, company_id, doc_type, remote_id)",
+        "UNIQUE(company_id, provider, provider_account, doc_type, doc_remote_id)",
         "A fiscal document is registered only once per provider account.",
     )
 
+    @api.depends("source_model", "source_id")
+    def _compute_account_sources(self):
+        self._compute_source_link("source_move_id")
+        self._compute_source_link("source_payment_id")
+
+    def _compute_source_link(self, field_name):
+        model = self._fields[field_name].comodel_name
+        linked = self.filtered(lambda document: document.source_model == model)
+        existing = set(self.env[model].browse(linked.mapped("source_id")).exists().ids)
+        (self - linked)[field_name] = False
+        for document in linked:
+            document[field_name] = (
+                document.source_id if document.source_id in existing else False
+            )
+
     @api.model
     def _selection_l10n_pt_doc_type(self):
-        """AT document type codes; providers or localizations can
-        extend the list."""
-        return [
-            ("FT", "Invoice (FT)"),
-            ("FS", "Simplified Invoice (FS)"),
-            ("FR", "Invoice-Receipt (FR)"),
-            ("NC", "Credit Note (NC)"),
-            ("ND", "Debit Note (ND)"),
-            ("RC", "Cash VAT Receipt (RC)"),
-            ("RG", "Receipt (RG)"),
-            ("GT", "Transport Document (GT)"),
-            ("GR", "Dispatch Document (GR)"),
-            ("GA", "Asset Movement Document (GA)"),
-            ("GC", "Consignment Document (GC)"),
-            ("GD", "Return Document (GD)"),
-            ("CM", "Table Query (CM)"),
-            ("CC", "Consignment Credit (CC)"),
-            ("FC", "Consignment Invoice (FC)"),
-            ("FO", "Worksheet (FO)"),
-            ("NE", "Order Note (NE)"),
-            ("OU", "Other Document (OU)"),
-            ("OR", "Quotation (OR)"),
-            ("PF", "Proforma Invoice (PF)"),
-            ("RP", "Premium or Premium Receipt (RP)"),
-            ("RE", "Reversal or Reversal Receipt (RE)"),
-            ("CS", "Coinsurance Allocation (CS)"),
-            ("LD", "Leader Coinsurance Allocation (LD)"),
-            ("RA", "Accepted Reinsurance (RA)"),
-        ]
+        return self.env["l10n_pt.fiscal.series.family"]._selection_l10n_pt_doc_type()
 
     @api.model
-    def _select_related_ref_models(self):
-        """Document models a fiscal document may relate to.
+    def _source_domain(self, sources):
+        return Domain("source_model", "=", sources._name) & Domain(
+            "source_id", "in", sources.ids
+        )
 
-        Lists the account sources this module depends on; bridge
-        modules (stock, sale) extend the selection with the source
-        models they orchestrate.
-        """
-        return [
-            ("account.move", "Journal Entry"),
-            ("account.payment", "Payment"),
-        ]
+    def _get_source_record(self):
+        self.ensure_one()
+        if (
+            self.source_id
+            and self.source_model in self._source_models()
+            and self.source_model in self.env
+        ):
+            return self.env[self.source_model].browse(self.source_id).exists()
+        return False
+
+    def _source_models(self):
+        return ("account.move", "account.payment")
 
     @api.model
-    def _register_document(self, vals, source=None):
-        """Store a provider-reported fiscal document.
-
-        This is the only sanctioned write path: provider adapters call it
-        once the remote document exists. It is idempotent on
-        (provider, provider_account, company, doc_type, remote_id): a replay
-        returns the stored row without changes.
-
-        ``source`` is the Odoo document the fiscal document was issued
-        from (e.g. the posted ``account.move``); the registry derives
-        ``related_ref`` from it. Callers never pass ``related_ref`` in
-        ``vals``. Without ``source`` the link is resolved from the
-        provider identity stored on candidate documents.
-        """
-        vals = dict(vals)
-        vals.pop("related_ref", None)
-        missing = [
-            key
-            for key in ("provider", "doc_type", "document_kind", "remote_id")
-            if not vals.get(key)
-        ]
-        if missing:
-            raise exceptions.ValidationError(
-                self.env._(
-                    "Cannot register a fiscal document: missing %(fields)s.",
-                    fields=", ".join(missing),
-                )
+    @api.private
+    def create_fiscal_doc(self, vals, source=None, *, backfill=False):
+        """Register prepared values once per issuing account and remote ID."""
+        company_id = vals.get("company_id") or self.env.company.id
+        if not self.env.su and company_id not in self.env.companies.ids:
+            raise exceptions.AccessError(
+                self.env._("You cannot register a fiscal document for this company.")
             )
         documents = self.sudo()
         document = documents.search(
             [
-                ("provider", "=", vals.get("provider")),
-                ("provider_account", "=", vals.get("provider_account") or "-"),
-                ("company_id", "=", vals.get("company_id")),
+                ("company_id", "=", company_id),
+                ("provider", "=", vals["provider"]),
+                ("provider_account", "=", vals["provider_account"]),
                 ("doc_type", "=", vals.get("doc_type")),
-                ("remote_id", "=", vals.get("remote_id")),
+                ("doc_remote_id", "=", vals.get("doc_remote_id")),
             ],
             limit=1,
         )
         if document:
+            if not backfill:
+                document._check_and_link_replayed_document(source, vals)
             return document
-        if source is not None and source._name not in dict(
-            self._select_related_ref_models()
-        ):
-            raise exceptions.ValidationError(
-                self.env._(
-                    "Cannot link a fiscal document to %(model)s: add the "
-                    "model to _select_related_ref_models first.",
-                    model=source._name,
-                )
-            )
-        vals["related_ref"] = self._l10n_pt_related_ref(vals, source)
-        vals["provider_account"] = vals.get("provider_account") or "-"
+        vals = dict(
+            vals,
+            company_id=company_id,
+            source_model=source._name if source else False,
+            source_id=source.id if source else False,
+        )
+        vals.pop("related_ref", None)
         return documents.create(vals)
 
-    @api.model
-    def _l10n_pt_related_ref(self, vals, source=None):
-        """Resolve the ``related_ref`` value for a registration."""
-        if source:
-            return f"{source._name},{source.id}"
-        return self._resolve_related_ref(vals)
-
-    @api.model
-    def _resolve_related_ref(self, vals):
-        """Find the Odoo document carrying the same provider identity.
-
-        Candidates are the models in ``_select_related_ref_models``;
-        a model only matches when it exposes ``l10n_pt_doc_id`` (the
-        provider document id stored by ``l10n_pt_account_fiscal_provider``),
-        which keeps this module independent of that contract. A
-        unique match across all candidates links; none or several
-        leave the document unlinked.
-        """
-        remote_id = vals.get("remote_id")
-        if not remote_id:
-            return False
-        match = None
-        for model_name, _label in self._select_related_ref_models():
-            model = self.env[model_name]
-            if "l10n_pt_doc_id" not in model._fields:
-                continue
-            domain = [("l10n_pt_doc_id", "=", remote_id)]
-            if "company_id" in model._fields and vals.get("company_id"):
-                domain.append(("company_id", "=", vals["company_id"]))
-            if "l10n_pt_doc_provider_id" in model._fields:
-                domain.append(
-                    ("l10n_pt_doc_provider_id.code", "=", vals.get("provider"))
-                )
-            found = model.search(domain, limit=2)
-            if len(found) > 1 or (found and match):
-                return False
-            if found:
-                match = found
-        if match:
-            return f"{match._name},{match.id}"
-        return False
-
-    @api.model
-    def _documents_for_refs(self, refs, state=None, remote_id=None):
-        """Return the documents linked to the given ``related_ref`` values.
-
-        ``refs`` are ``"model,id"`` strings (e.g. ``"account.move,42"``);
-        ``state`` optionally restricts to one lifecycle state and
-        ``remote_id`` to one provider document. Reads run as sudo:
-        callers use this for guards and counts on records they may not
-        own.
-        """
-        domain = [("related_ref", "in", list(refs))]
-        if state:
-            domain.append(("state", "=", state))
-        if remote_id:
-            domain.append(("remote_id", "=", remote_id))
-        return self.sudo().search(domain)
-
-    def action_cancel(self):
-        """Mirror a confirmed remote annulment into the local state.
-
-        This only flips the registry row — it does NOT void anything on
-        the provider. Providers call it after the remote transition
-        succeeded; users must go through
-        ``action_l10n_pt_cancel_document`` so the remote document is
-        annulled first. It stays a plain public method because the
-        provider hooks run under the caller's access rights.
-        """
-        self.filtered(lambda doc: doc.state == "done").state = "cancel"
-
-    def action_l10n_pt_cancel_document(self):
-        """Void this fiscal document on its provider ("anular").
-
-        Unlike the source-level cancel, which voids every document of
-        the source record, this annuls only the remote document behind
-        this registry row.
-        """
-        self.ensure_one()
-        self.check_access("write")
-        if self.state != "done":
-            raise exceptions.UserError(
-                self.env._("%s is not an issued fiscal document.", self.display_name)
-            )
-        if "l10n_pt.fiscal.provider" not in self.env:
-            raise exceptions.UserError(
-                self.env._("No legal document provider is installed.")
-            )
-        provider = self.env["l10n_pt.fiscal.provider"]._get_provider(
-            self.provider, company=self.company_id
-        )
-        if not provider:
+    def _check_and_link_replayed_document(self, source, vals):
+        """Reject a conflicting replay or link an unlinked registry row."""
+        document_kind = vals.get("document_kind")
+        if self.document_kind != document_kind:
             raise exceptions.UserError(
                 self.env._(
-                    "The %(provider)s legal document provider is not installed.",
-                    provider=self.provider,
+                    "The provider returned a %(kind)s document already "
+                    "registered as %(other)s.",
+                    kind=document_kind,
+                    other=self.document_kind,
                 )
             )
-        # The reason travels in the context, the same channel the
-        # source-level cancel wizards use.
-        provider.with_context(
-            l10n_pt_doc_cancel_reason=self.cancel_reason
-        )._cancel_fiscal_document_row(self)
+        if self.state != "done":
+            raise exceptions.UserError(
+                self.env._(
+                    "The provider returned a fiscal document that was already "
+                    "cancelled."
+                )
+            )
+        if (
+            source
+            and self.source_model
+            and (self.source_model, self.source_id) != (source._name, source.id)
+        ):
+            raise exceptions.UserError(
+                self.env._(
+                    "The provider returned a fiscal document linked to "
+                    "another document."
+                )
+            )
+        if source and not self.source_model:
+            repair = {"source_model": source._name, "source_id": source.id}
+            if vals.get("preview_url"):
+                repair["preview_url"] = vals["preview_url"]
+            self.write(repair)
+
+    def _create_pdf_attachment(self, name, content, *, owner=None, res_field=False):
+        """Create and link the PDF using the caller's attachment access rights."""
+        self.ensure_one()
+        if not isinstance(content, bytes) or not content.startswith(b"%PDF-"):
+            raise exceptions.UserError(
+                self.env._("The legal document PDF is unavailable. Try again later.")
+            )
+        owner = owner or self
+        company = self.company_id
+        if "company_id" in owner._fields and owner.company_id:
+            company = owner.company_id
+        values = {
+            "name": name,
+            "res_model": owner._name,
+            "res_id": owner.id,
+            "res_field": res_field,
+            "company_id": company.id,
+            "type": "binary",
+            "public": False,
+            "access_token": False,
+            "mimetype": "application/pdf",
+            "raw": content,
+        }
+        attachment = self.env["ir.attachment"].create(values)
+        # The registry is read-only for ordinary users; link only the PDF
+        # just created.
+        self.sudo().pdf_attachment_id = attachment
+        return attachment
+
+    def _record_cancellation(self):
+        """Record a confirmed cancellation without contacting the provider."""
+        cancelled = self.filtered(lambda doc: doc.state == "done")
+        cancelled.write({"state": "cancel", "preview_url": False})
+        cancelled._invalidate_cancelled_pdf()
+
+    def _invalidate_cancelled_pdf(self, extra_attachments=None):
+        """Detach the pre-annulment PDF from a cancelled document row.
+
+        Annulment invalidates the PDF issued before it. The original
+        attachment is kept as an audit artifact, but it is detached from
+        the source document's PDF slot, removed from the form preview and
+        unlinked from the registry row so no print or download path can
+        keep serving it as the current fiscal document.
+        """
+        today = format_date(self.env, fields.Date.context_today(self))
+        renamed_attachment_ids = set()
+        extra_attachments = extra_attachments or {}
+        for document in self:
+            attachments = document.pdf_attachment_id
+            if extra := extra_attachments.get(document.id):
+                attachments |= extra
+            related = document._get_source_record()
+            # Mirror core's field-backed attachment detach: this lifecycle
+            # bookkeeping must not depend on direct attachment ACLs. The
+            # affected records and values are fixed by the cancelled row.
+            attachments_to_rename = attachments.filtered(
+                lambda attachment: attachment.id not in renamed_attachment_ids
+            )
+            for attachment in attachments_to_rename.sudo():
+                if attachment.res_field:
+                    attachment.res_field = False
+                attachment_name, attachment_extension = os.path.splitext(
+                    attachment.name
+                )
+                attachment.name = self.env._(
+                    "%(attachment_name)s (detached by %(user)s on "
+                    "%(date)s)%(attachment_extension)s",
+                    attachment_name=attachment_name,
+                    attachment_extension=attachment_extension,
+                    user=self.env.user.name,
+                    date=today,
+                )
+            renamed_attachment_ids.update(attachments_to_rename.ids)
+            # Unpinning the invalidated PDF is part of the same lifecycle
+            # write; it never writes user-supplied data to the source.
+            if (
+                related
+                and "message_main_attachment_id" in related._fields
+                and related.message_main_attachment_id.id in attachments.ids
+            ):
+                related.sudo().message_main_attachment_id = False
+            document.pdf_attachment_id = False
 
     def action_open_related_document(self):
         """Open the Odoo document this fiscal document was issued from."""
         self.ensure_one()
-        if not self.related_ref:
+        self.check_access("read")
+        related = self._get_source_record()
+        if not related:
             return {"type": "ir.actions.act_window_close"}
-        return {
-            "type": "ir.actions.act_window",
-            "name": self.related_ref.display_name,
-            "res_model": self.related_ref._name,
-            "res_id": self.related_ref.id,
-            "view_mode": "form",
-            "views": [(False, "form")],
-            "target": "current",
-        }
+        related.check_access("read")
+        return related._get_records_action(name=related.display_name, view_mode="form")
 
     def action_preview(self):
         """Open the fiscal document PDF, falling back to the
         provider-side preview URL when no PDF was downloaded."""
         self.ensure_one()
+        self.check_access("read")
         attachment = self.pdf_attachment_id
-        if (
-            not attachment
-            and (related := self.related_ref)
-            and ("invoice_pdf_report_id" in related._fields)
-        ):
-            # The registry row may predate the move's stored provider
-            # PDF; the related document is the canonical attachment.
-            attachment = related.invoice_pdf_report_id
         if attachment:
             return {
                 "type": "ir.actions.act_url",

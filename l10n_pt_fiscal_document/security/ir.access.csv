@@ -1,4 +1,14 @@
 id,name,model_id,group_id/id,operation,domain
-access_l10n_pt_fiscal_document_user,l10n_pt.fiscal.document user,l10n_pt.fiscal.document,base.group_user,r,
-access_l10n_pt_fiscal_document_system,l10n_pt.fiscal.document system,l10n_pt.fiscal.document,base.group_system,crud,
+access_l10n_pt_account_fiscal_provider_record_user,l10n_pt.fiscal.provider user,l10n_pt.fiscal.provider,base.group_user,r,
+access_l10n_pt_account_fiscal_provider_record_system,l10n_pt.fiscal.provider system,l10n_pt.fiscal.provider,base.group_system,ru,
+access_l10n_pt_fiscal_document_user,Fiscal documents follow accounting source access,l10n_pt.fiscal.document,base.group_user,r,"['|', '&', ('source_move_id', 'any', [('id', '!=', False)]), ('source_move_id', 'access', 'read'), '&', ('source_payment_id', 'any', [('id', '!=', False)]), ('source_payment_id', 'access', 'read')]"
+access_l10n_pt_fiscal_document_system,l10n_pt.fiscal.document system,l10n_pt.fiscal.document,base.group_system,cud,
+access_l10n_pt_fiscal_document_history_readonly,Unlinked fiscal history for accounting readers,l10n_pt.fiscal.document,account.group_account_readonly,r,"[('source_model', '=', False)]"
+access_l10n_pt_fiscal_document_history_invoice,Unlinked fiscal history for invoicing users,l10n_pt.fiscal.document,account.group_account_invoice,r,"[('source_model', '=', False)]"
 access_l10n_pt_fiscal_document_company,l10n_pt.fiscal.document company,l10n_pt.fiscal.document,,crud,"[('company_id', 'in', company_ids)]"
+access_l10n_pt_fiscal_series_user,l10n_pt.fiscal.series user,l10n_pt.fiscal.series,base.group_user,r,"[('company_id', 'in', company_ids)]"
+access_l10n_pt_fiscal_series_system,l10n_pt.fiscal.series system,l10n_pt.fiscal.series,base.group_system,crud,
+access_l10n_pt_fiscal_series_company,l10n_pt.fiscal.series company,l10n_pt.fiscal.series,,crud,"[('company_id', 'in', company_ids)]"
+access_l10n_pt_fiscal_series_family_user,l10n_pt.fiscal.series.family user,l10n_pt.fiscal.series.family,base.group_user,r,"[('company_id', 'in', company_ids)]"
+access_l10n_pt_fiscal_series_family_system,l10n_pt.fiscal.series.family system,l10n_pt.fiscal.series.family,base.group_system,crud,
+access_l10n_pt_fiscal_series_family_company,l10n_pt.fiscal.series.family company,l10n_pt.fiscal.series.family,,crud,"[('company_id', 'in', company_ids)]"

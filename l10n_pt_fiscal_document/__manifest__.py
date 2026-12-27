@@ -4,7 +4,7 @@
 {
     "name": "Portugal - Fiscal Documents",
     "summary": "Registry of fiscal documents reported by providers",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.3.0",
     "license": "LGPL-3",
     "maintainers": ["dreispt"],
     "development_status": "Beta",
@@ -15,6 +15,9 @@
     "data": [
         "security/ir.access.csv",
         "views/l10n_pt_fiscal_document_views.xml",
+        "views/l10n_pt_fiscal_provider_views.xml",
+        "views/l10n_pt_fiscal_series_family_views.xml",
+        "views/l10n_pt_fiscal_series_views.xml",
     ],
     "installable": True,
 }
