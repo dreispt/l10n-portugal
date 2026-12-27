@@ -1,0 +1,371 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_pt_fiscal_provider
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 16:54+0000\n"
+"PO-Revision-Date: 2026-12-27 16:54+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: pt_PT\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "%(count)s series synchronized."
+msgstr "%(count)s séries sincronizadas."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"%(doc)s already carries legal document %(number)s; it cannot be relinked."
+msgstr ""
+"%(doc)s já tem o documento legal %(number)s; não é possível voltar a "
+"associá-lo."
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancelled_date
+msgid "Cancellation Date"
+msgstr "Data de Anulação"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancel_reason
+msgid "Cancellation Reason"
+msgstr "Motivo de Anulação"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancelled_by
+msgid "Cancelled By"
+msgstr "Anulado por"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_ir_actions_report__display_name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider__display_name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__display_name
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_series__display_name
+msgid "Display Name"
+msgstr "Nome"
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "Document %(doc)s is missing the legal document type!"
+msgstr "O documento %(doc)s não tem o tipo de documento legal!"
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Document Generation"
+msgstr "Emissão de Documentos"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_id
+msgid "Document Series"
+msgstr "Série de Documento"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_type
+msgid "Document Type"
+msgstr "Tipo de Documento"
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "Document series"
+msgstr "Séries de documento"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider__mode
+msgid "Environment"
+msgstr "Ambiente"
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_fiscal_document_ids
+msgid "Fiscal Documents"
+msgstr "Documentos Fiscais"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_id
+msgid ""
+"Fiscal series the document is issued on. Empty uses the provider default "
+"resolution."
+msgstr ""
+"Série fiscal em que o documento é emitido. Vazio usa a resolução predefinida"
+" do provedor."
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_ir_actions_report__id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider__id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__id
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_series__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider__mode
+msgid ""
+"In Test mode, the adapter must use test credentials or refuse requests."
+msgstr ""
+"Em modo de teste, o adaptador tem de usar credenciais de teste ou recusar os"
+" pedidos."
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_enabled
+msgid "L10N Pt Doc Enabled"
+msgstr "Documento Ativo"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_enabled
+msgid "L10N Pt Doc Series Enabled"
+msgstr "Série de Documento Ativa"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_fiscal_document_count
+msgid "L10N Pt Fiscal Document Count"
+msgstr "Nº de Documentos Fiscais"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_pdf_uncertified
+msgid "L10N Pt Pdf Uncertified"
+msgstr "PDF Não Certificado"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_id
+msgid "Legal Document ID"
+msgstr "ID do Documento Legal"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model,name:l10n_pt_fiscal_provider.model_l10n_pt_fiscal_provider_mixin
+msgid "Legal Document Mixin"
+msgstr "Mixin de Documento Legal"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_number
+msgid "Legal Document Number"
+msgstr "Número do Documento Legal"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model,name:l10n_pt_fiscal_provider.model_l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_provider_id
+msgid "Legal Document Provider"
+msgstr "Provedor de Documentos Legais"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model,name:l10n_pt_fiscal_provider.model_l10n_pt_fiscal_series
+msgid "Legal Document Series"
+msgstr "Série de Documentos Legais"
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "Legal document PDF pending"
+msgstr "PDF do documento legal pendente"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_series__metadata
+msgid "Metadata"
+msgstr "Metadados"
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "No legal document provider is configured on this company."
+msgstr "Não existe provedor de documentos legais configurado nesta empresa."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "No series synchronized — the provider may not expose a series API."
+msgstr ""
+"Nenhuma série sincronizada — o fornecedor pode não expor uma API de séries."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "Only internal users can synchronize document series."
+msgstr "Só utilizadores internos podem sincronizar séries de documento."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "Open"
+msgstr "Abrir"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.module.module,shortdesc:base.module_l10n_pt_fiscal_provider
+msgid "Portugal - Fiscal Provider"
+msgstr "Portugal - Fornecedor de documentos fiscais"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_provider.selection__l10n_pt_fiscal_provider__mode__production
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Production"
+msgstr "Produção"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_series__metadata
+msgid ""
+"Provider-specific series attributes kept for display and debugging (year, AT"
+" state, recovery flag, ...)."
+msgstr ""
+"Atributos da série específicos do provedor, mantidos para visualização e "
+"depuração (ano, estado AT, marca de recuperação, ...)."
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model,name:l10n_pt_fiscal_provider.model_ir_actions_report
+msgid "Report Action"
+msgstr "Ação de Relatório"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_pdf_uncertified
+msgid ""
+"Reports for this record render an uncertified copy: a fiscal document exists"
+" but its certified PDF was never stored."
+msgstr ""
+"Os relatórios deste registo produzem uma cópia não certificada: existe um "
+"documento fiscal mas o seu PDF certificado nunca foi guardado."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "Series synchronized for the configured providers (%(count)s records)."
+msgstr ""
+"Séries sincronizadas para os provedores configurados (%(count)s registos)."
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.module.module,summary:base.module_l10n_pt_fiscal_provider
+msgid "Shared runtime for Portuguese fiscal document providers"
+msgstr "Base comum para fornecedores de documentos fiscais portugueses"
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Switch to Production mode"
+msgstr "Mudar para o modo de produção"
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid ""
+"Switch to Production mode? Future requests will use production credentials."
+msgstr ""
+"Mudar para o modo de produção? Os pedidos seguintes usarão as credenciais de"
+" produção."
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Switch to Test mode"
+msgstr "Mudar para o modo de teste"
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Sync Document Series"
+msgstr "Sincronizar Séries de Documentos"
+
+#. module: l10n_pt_fiscal_provider
+#: model:ir.model.fields.selection,name:l10n_pt_fiscal_provider.selection__l10n_pt_fiscal_provider__mode__test
+msgid "Test"
+msgstr "Teste"
+
+#. module: l10n_pt_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Test Mode"
+msgstr "Modo de teste"
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid ""
+"The %(provider)s provider does not support cancelling individual legal "
+"documents."
+msgstr ""
+"O fornecedor %(provider)s não suporta a anulação individual de documentos "
+"legais."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "The %(provider)s provider does not support cancelling legal documents."
+msgstr "O provedor %(provider)s não suporta a anulação de documentos legais."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "The %(provider)s provider does not support issuing legal documents."
+msgstr "O provedor %(provider)s não suporta a emissão de documentos legais."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "The legal document PDF is unavailable. Try again later."
+msgstr ""
+"O PDF do documento legal está indisponível. Tente novamente mais tarde."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The legal document has not been issued. Issue it before printing or sending "
+"it."
+msgstr ""
+"O documento legal não foi emitido. Emita-o antes de o imprimir ou enviar."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "The legal document on %(doc)s is missing its identifier or number."
+msgstr "O documento legal em %(doc)s não tem o identificador ou número."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "The legal document provider %(code)s is not installed."
+msgstr "O provedor de documentos legais %(code)s não está instalado."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The legal document provider %(code)s is not installed. Reinstall it to "
+"retrieve the PDF."
+msgstr ""
+"O provedor de documentos legais %(code)s não está instalado. Reinstale-o "
+"para obter o PDF."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "The provider did not return a document number."
+msgstr "O fornecedor não devolveu um número de documento."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "The provider did not return a remote document ID."
+msgstr "O fornecedor não devolveu o identificador remoto do documento."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid ""
+"The provider returned %(type)s, which does not belong to the %(kind)s "
+"document class."
+msgstr ""
+"O fornecedor devolveu %(type)s, que não pertence à classe de documentos "
+"%(kind)s."
+
+#. module: l10n_pt_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "The provider returned a document for a different company."
+msgstr "O fornecedor devolveu um documento de outra empresa."

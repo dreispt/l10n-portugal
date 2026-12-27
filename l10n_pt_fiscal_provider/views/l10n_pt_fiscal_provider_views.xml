@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="l10n_pt_fiscal_provider_view_form" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.provider.form.runtime</field>
+        <field name="model">l10n_pt.fiscal.provider</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_fiscal_document.l10n_pt_fiscal_provider_view_form"
+        />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+                    name="action_l10n_pt_sync_series"
+                    type="object"
+                    string="Sync Document Series"
+                    class="btn-secondary"
+                />
+            </xpath>
+            <group name="provider_identity" position="after">
+                <group name="generation" string="Document Generation" />
+            </group>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <field name="mode" invisible="1" />
+                    <button
+                        name="action_set_test_mode"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="check_circle"
+                        string="Production"
+                        help="Switch to Test mode"
+                        invisible="not id or mode != 'production'"
+                        groups="base.group_system"
+                    />
+                    <button
+                        name="action_set_production_mode"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="science"
+                        string="Test Mode"
+                        help="Switch to Production mode"
+                        invisible="not id or mode != 'test'"
+                        groups="base.group_system"
+                        confirm="Switch to Production mode? Future requests will use production credentials."
+                    />
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
