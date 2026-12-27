@@ -11,6 +11,7 @@ class StockMove(models.Model):
         "account.tax",
         string="InvoiceXpress Tax",
         compute="_compute_l10npt_invoicexpress_tax_id",
+        store=True,
         help="Tax used for the InvoiceXpress transport document line.",
     )
 
@@ -31,8 +32,10 @@ class StockMove(models.Model):
             tax = move.sale_line_id.tax_ids[:1]
             if not tax:
                 tax = move.product_id.taxes_id.filtered(
-                    lambda tax_rec, move=move: tax_rec.type_tax_use == "sale"
-                    and tax_rec.company_id == move.company_id
+                    lambda tax_rec, move=move: (
+                        tax_rec.type_tax_use == "sale"
+                        and tax_rec.company_id == move.company_id
+                    )
                 )[:1]
             if not tax:
                 tax = move.company_id.account_sale_tax_id
@@ -46,7 +49,7 @@ class StockMove(models.Model):
         # Build description
         description = self.description_picking or self.product_id.name or ""
         if self.picking_id.picking_type_id.invoicexpress_include_uom:
-            description = f"{description} ({self.product_uom.name})"
+            description = f"{description} ({self.uom_id.name})"
 
         return {
             "name": self.product_id.default_code or self.product_id.display_name,
