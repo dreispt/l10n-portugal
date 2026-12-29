@@ -25,6 +25,7 @@
                 <field name="invoicexpress_series_family_review" invisible="1" />
                 <div
                     class="alert alert-warning"
+                    role="status"
                     colspan="2"
                     invisible="not invoicexpress_series_family_review"
                 >Review the previous journal series configuration and select a series before issuing documents.</div>
