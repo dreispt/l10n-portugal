@@ -546,6 +546,9 @@ The company record only links to the account serving it.
   setting *Invoices as Transport Documents* makes it the default for
   new invoices; the per-invoice switch on the fiscal page decides each
   case. Non-customer-invoices never carry the switch.
+- Resolve the company setting when Odoo requests defaults for new
+  records, not when it adds the invoice column. Existing invoices
+  must not acquire transport status during a schema upgrade.
 - [x] `l10n_pt_doc_loading_partner_id` (res.partner) on the invoice is
   the transport's loading address, editable on the fiscal page; empty
   means the company address. Invoicing a sale order seeds it with the
