@@ -13,7 +13,7 @@
                         </h1>
                     </div>
                     <group name="provider_identity">
-                        <field name="code" />
+                        <field name="code" readonly="id" required="not id" />
                         <field name="active" />
                     </group>
                 </sheet>
