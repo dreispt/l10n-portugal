@@ -12,7 +12,6 @@ class L10nPtFiscalProvider(models.Model):
     name = fields.Char(required=True)
     code = fields.Selection(
         selection=[],
-        readonly=True,
         copy=False,
         help="Provider adapter code; each adapter module adds its own "
         "value through ``selection_add``.",

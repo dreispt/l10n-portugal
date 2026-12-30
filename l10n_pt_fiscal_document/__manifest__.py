@@ -4,7 +4,7 @@
 {
     "name": "Portugal - Fiscal Documents",
     "summary": "Registry of fiscal documents reported by providers",
-    "version": "20.0.1.3.0",
+    "version": "20.0.1.3.1",
     "license": "LGPL-3",
     "maintainers": ["dreispt"],
     "development_status": "Beta",
