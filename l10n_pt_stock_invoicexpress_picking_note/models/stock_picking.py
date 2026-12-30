@@ -12,6 +12,5 @@ class StockPicking(models.Model):
         # certified document, unlike the internal picking note.
         vals = super()._prepare_invoicexpress_vals()
         if self.customer_note:
-            for doc_vals in vals.values():
-                doc_vals["observations"] = self.customer_note
+            vals[self._invoicexpress_doctype()]["observations"] = self.customer_note
         return vals
